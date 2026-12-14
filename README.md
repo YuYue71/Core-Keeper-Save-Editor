@@ -1,0 +1,151 @@
+![Version](https://img.shields.io/badge/version-3.0.1-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Java](https://img.shields.io/badge/Java-17%2B-orange)
+![UI](https://img.shields.io/static/v1?label=UI&message=HTML%20%2F%20CSS%20%2F%20JavaScript&color=blue)
+![Windows](https://img.shields.io/badge/Windows-x64-blue)
+![Core Keeper](https://img.shields.io/static/v1?label=Core%20Keeper&message=1.3.1%20rules%20reviewed&color=blue)
+![Character v12](https://img.shields.io/static/v1?label=Character%20JSON&message=v12%20format%20checked&color=blue)
+![Character v18](https://img.shields.io/static/v1?label=Character%20JSON&message=v18%20format%20checked&color=blue)
+
+[中文](#中文) | [English](#english)
+
+# Core Keeper Save Editor
+
+- [中文](#中文): [關於](#關於) | [功能](#功能) | [安裝](#安裝) | [使用方式](#使用方式) | [授權](#授權)
+- [English](#english): [About](#about) | [Features](#features) | [Installation](#installation) | [Usage](#usage) | [License](#license)
+
+## 中文
+
+### 關於
+
+Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 HTML/CSS/JavaScript 開發, 提供繁體中文與英文介面, 用來編輯現有角色與世界資訊.
+
+目前版本為 v3.0.1. 已查核 Core Keeper 1.3.1 規則與角色 JSON v12/v18 格式, 世界資訊 v1 及生成參數 JSON. 這些查核不代表每個遊戲效果, 模組組合或雲端同步流程都已完成遊戲實測.
+
+資料解析與修改在本機完成, 不上傳存檔. 本專案為非官方工具, 不附遊戲執行檔, DLL, 資源包或玩家存檔. 名稱與 ID 對照只用於辨識編輯項目.
+
+### 功能
+
+- **角色與世界資訊**: 編輯角色名稱, 古代金幣, 目前生命保存值, 角色模式與世界模式. 最大生命顯示為唯讀的上次保存值.
+- **技能, 天賦與靈魂**: 編輯技能經驗, 天賦節點及靈魂擁有/啟用狀態, 顯示可辨識名稱與天賦剩餘點數估算.
+- **既有物品與寵物**: 修改物品數量, 變體與鎖定, 寵物皮膚及詞條種類/啟用狀態. 寵物詞條可複數新增, 每隻最多 64 筆; 不提供新增背包物品或任意更換物品 ID.
+- **狀態效果與批量操作**: 從同版本已知來源新增狀態效果, 調整數值與持續時間; 寵物, 天賦, 靈魂及狀態效果支援目前角色的批量操作. 整批驗證成功才更新草稿.
+- **雙語與變更檢視**: 中英切換會保留目前草稿, 分頁及搜尋, 並保存語言偏好. 自訂名稱, 路徑與原始數值不翻譯.
+- **資料保留與復原**: 未修改欄位保留原始文字及精確數值. 支援修改比對, 群組還原, 匯出副本, 原始檔 SHA-256 衝突檢查及自動備份.
+
+### 安裝
+
+適用 Windows 64 位元電腦. 可攜版已附執行環境, 不需另裝 Java 或遊戲模組.
+
+1. 在本儲存庫的 **Releases** 頁取得 `CoreKeeperEditor-v3.0.1-windows-x64.zip`.
+2. 一般使用者選 Windows x64 可攜版, 不需下載原始碼 ZIP.
+3. 先將 ZIP **全部解壓縮**, 再開啟 `CoreKeeperEditor` 資料夾.
+4. 執行 `CoreKeeperEditor.exe`. 編輯畫面會在預設瀏覽器開啟, 使用本機 `127.0.0.1` 網址.
+
+請保留整個資料夾中的 `app/` 與 `runtime/`, 不要只移動 `.exe`. 如需桌面入口, 可建立執行檔捷徑. 發行附件的 SHA-256 位於 `SHA256SUMS.txt`.
+
+<details>
+<summary>開發者: 從原始碼建置</summary>
+
+需要 JDK 17 以上. 程式沒有第三方 Java 或前端執行相依:
+
+```powershell
+.uild.cmd
+.\start.cmd
+```
+
+回歸檢查使用 `test.cmd`, `node tests/ui_test.js` 與 `python tests/http_test.py`. 後兩者需 Node.js 與 Python 3.10+; 一般使用者不需要這些工具. Java 測試可選擇傳入帳號資料夾, 只進行唯讀/記憶體檢查, 寫入僅使用隔離合成資料.
+
+`package-release.ps1` 使用 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.1/`. 原始碼與 GitHub 整理方式見 [發布說明](docs/PUBLISHING.md), 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
+
+</details>
+
+### 使用方式
+
+1. 關閉遊戲與伺服器, 確認存檔同步完成後, 暫停此遊戲的 Steam Cloud.
+2. 開啟修改器, 選擇帳號資料夾及角色/世界. 工具會偵測 Steam 本機帳號資料夾, 多帳號時請核對來源. 手動輸入的帳號資料夾應包含 `saves` 與 `worldinfos`.
+3. 修改內容先保存在草稿. 透過 **修改清單** 檢查, 必要時還原單一資料群組或全部草稿.
+4. 可先按 **匯出副本**, 或按 **備份並套用** 寫回原檔. 來源已被其他程式改寫時, 工具會拒絕套用.
+5. 使用 **結束編輯器** 停止服務, 再關閉分頁. 單獨關閉分頁不會保存草稿或停止服務.
+
+頂部 **Language** 可切換繁體中文/English. 可攜版的備份與偏好位於 `app/data/`, 匯出位於 `app/exports/`. 搬移或更新工具前, 請保留自己的這兩個資料夾. 分享程式時使用乾淨發行 ZIP, 不要包含自己的資料.
+
+**重要限制**:
+
+- 背包或寵物修改後, 下次登入會以這份角色檔的完整背包為準, 避免世界內舊資料覆蓋. 請確認來源版本正確.
+- 最大生命 `maxHealth` 是保存時的計算結果, 遊戲會依基礎生命與效果重算, 因此唯讀. 要改變實際能力, 請調整已知的加成來源, 詳見 [角色能力](docs/CHARACTER_STATS.md).
+- 超額天賦可能在開啟天賦頁時被遊戲重設. 寵物額外詞條可能不顯示於前 9 格之外, 重複與跨類型效果依遊戲規則. 詳見 [寵物說明](docs/PET_TALENTS.md).
+- 世界資訊或種子修改不會同步 `world.gzip` 地形/實體, 也不會重建世界或自動完成進度.
+- 型別可接受的大數值不代表遊戲能安全使用. 發行前已完成解析, 往返, 交易與原生啟動檢查; 遊戲效果及 Steam Cloud 仍有獨立驗證範圍.
+
+### 授權
+
+本專案原創程式碼以 [MIT License](LICENSE) 授權. 隨附執行環境與其他第三方內容保留各自授權, 不改以 MIT 授權. Eclipse Temurin runtime 的法律文件位於可攜版的 `runtime/legal/`. 遊戲名稱, 識別碼與文字標示仍屬各自權利人. 詳見 [第三方說明](THIRD_PARTY_NOTICES.md).
+
+## English
+
+### About
+
+Core Keeper Save Editor is a local Windows x64 save editor built with Java 17 and HTML/CSS/JavaScript. Its Traditional Chinese and English interfaces edit existing characters and world information.
+
+The current version is v3.0.1. Core Keeper 1.3.1 rules, character JSON v12/v18 formats, world information v1 and generation-settings JSON have been inspected. This does not mean every gameplay effect, mod combination or cloud-sync workflow has been tested in-game.
+
+Parsing and editing take place on your computer. Saves are not uploaded. This unofficial tool includes no game executable, DLL, resource bundle or player save. Name/ID mappings identify editable entries.
+
+### Features
+
+- **Character and world information**: Edit names, Ancient Coins, saved current health, character mode and world mode. Maximum health is shown as a read-only last-saved value.
+- **Skills, talents and souls**: Edit skill XP, talent nodes and soul ownership/activation, with readable names and estimated talent balances.
+- **Existing items and pets**: Edit item amounts, variations and locks, pet skins and talent types/activation. Add multiple pet talents up to 64 per pet. Inventory item creation and arbitrary item-ID replacement are unavailable.
+- **Conditions and bulk operations**: Add conditions from known same-version sources and edit values/durations. Apply bulk pet, talent, soul and condition edits to the current character. The whole batch must validate before the draft changes.
+- **Bilingual review**: Switching language preserves the draft, tab and search, and saves the preference. Custom names, paths and raw values are not translated.
+- **Preservation and recovery**: Retain unchanged field text and exact numbers. Review differences, revert related groups, export copies and apply with source SHA-256 conflict checks and automatic backups.
+
+### Installation
+
+Requires 64-bit Windows. The portable build includes its runtime. No separate Java installation or game mod is needed.
+
+1. Open this repository's **Releases** page and get `CoreKeeperEditor-v3.0.1-windows-x64.zip`.
+2. Regular users should select the Windows x64 portable build rather than the source ZIP.
+3. **Extract the entire ZIP** and open the `CoreKeeperEditor` folder.
+4. Run `CoreKeeperEditor.exe`. Your default browser opens the editor at a local `127.0.0.1` address.
+
+Keep `app/` and `runtime/` beside the executable. Do not move the `.exe` alone; create a shortcut if desired. Release SHA-256 checksums are in `SHA256SUMS.txt`.
+
+<details>
+<summary>Developers: Build from source</summary>
+
+Requires JDK 17 or later, with no third-party Java or frontend runtime dependencies:
+
+```powershell
+.uild.cmd
+.\start.cmd
+```
+
+Run `test.cmd`, `node tests/ui_test.js` and `python tests/http_test.py` for regression checks. The latter commands require Node.js and Python 3.10+; regular users do not need them. Java tests optionally accept an account folder for read-only/in-memory checks. Writes use isolated synthetic data only.
+
+`package-release.ps1` uses jlink/jpackage to create a complete Windows portable image without WiX. Output is written to `Releases/v3.0.1/`. See [Publishing](docs/PUBLISHING.md), [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for development boundaries.
+
+</details>
+
+### Usage
+
+1. Close the game/server, allow pending save synchronization to finish, then pause Steam Cloud for this game.
+2. Open the editor and choose an account folder and character/world. Steam account folders are detected locally. Check the source when several accounts exist. A manually entered account folder must contain `saves` and `worldinfos`.
+3. Changes remain in the draft. Review **Changes** and revert related groups or the entire draft if needed.
+4. **Export copy** to keep the source untouched, or **Back up & apply** to write the original. If another program changed the source, applying is refused.
+5. Use **Exit editor** to stop the service, then close the tab. Closing the tab alone neither saves the draft nor stops the service.
+
+Use **Language** to switch Traditional Chinese/English. Portable backups/preferences are under `app/data/`; exports are under `app/exports/`. Keep your two folders when moving or updating the tool. Share the clean release ZIP, not your personal data.
+
+**Important limits**:
+
+- After inventory or pet edits, the next login imports the complete inventory from this character file to avoid stale world data. Check that it is the correct source version.
+- `maxHealth` is a saved calculation. The game recomputes the cap from base health and effects, so this field is read-only. Change known bonus sources instead; see [Character stats](docs/CHARACTER_STATS.md).
+- Overspent talent trees may reset when opened. Extra pet talents may not appear beyond the first 9 game UI slots. Stacking and cross-type effects depend on the game; see [Pet talents](docs/PET_TALENTS.md).
+- World information/seed edits do not synchronize `world.gzip` terrain or entities, regenerate worlds or automatically complete progress.
+- Type-valid large numbers are not a guarantee of gameplay safety. Parsing, round trips, transactions and native startup have been checked; gameplay effects and Steam Cloud have separate validation limits.
+
+### License
+
+Original project code is licensed under the [MIT License](LICENSE). Bundled runtime and third-party content retain their own licenses and are not relicensed under MIT. Eclipse Temurin notices are retained in the portable build's `runtime/legal/`. Game names, identifiers and text labels remain with their respective rights holders. See [Third-party notices](THIRD_PARTY_NOTICES.md).

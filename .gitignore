@@ -1,0 +1,20 @@
+# OS and editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+*.iml
+# Generated Java and delivery output
+*.class
+*.jar
+/build/
+/runtime/
+/Repo/
+/Releases/
+/release/
+# Private local data and project handoff
+/data/
+/exports/
+/private-data/
+/PROJECT_CONTEXT.md

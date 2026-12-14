@@ -1,0 +1,17 @@
+# Pet talents
+
+Pet talent entries store an exact petTalentID asset address and a Points activation value. The editor supports known effect types, 0/1 activation, extra entries and bulk operations. Original slots 1-9 cannot be removed; extra slots can. The editor's conservative limit is 64 entries per pet, not a claimed game engine maximum.
+
+The 37 built-in identifiers were inspected from Core Keeper 1.3.1. Character version 18 can use this catalog; other versions rely on same-version observed entries. Unknown names retain an explicit fallback instead of an invented meaning.
+
+## Reload behavior
+
+StartGameRPCSystem can skip importing the character inventory when lastActiveSession matches the world's valid session marker. In that branch, world inventory can overwrite an otherwise correctly edited character file.
+
+Inventory/pet content edits therefore clear a recognized uint4 session marker using the game's own default(Hash128) semantics. The next login imports the complete character inventory. Check that the loaded character file is the version to retain. This changes no character GUID or world terrain file. The marker reverts and backs up together with inventory data.
+
+## Gameplay limits
+
+The inspected effect calculation iterates the actual talent buffer length; the game talent UI reads the first 9 entries. Extra talents can therefore lack a visible slot. Some effects work only for specific pet types, have zero or overridden strengths, or obey stacking limits. Resetting talents in the game may clear activation.
+
+Strength and condition definitions belong to game assets, not per-entry save values. The editor does not invent arbitrary effects or expose a fake multiplier field. Serialization and inventory-import checks do not replace in-game effect verification.

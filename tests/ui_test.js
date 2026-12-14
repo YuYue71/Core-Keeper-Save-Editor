@@ -1,0 +1,26 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),context=vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(root,'web/names.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'web/i18n.js'),'utf8'),context);
+let checks=0;
+function test(expression,label){checks++;assert.equal(vm.runInContext(expression,context),true,label);}
+test("Object.keys(GAME_NAMES.skills).length===12",'all skill names');
+test("Object.keys(GAME_NAMES.talents).length===96",'all talent node names');
+test("Object.keys(GAME_NAMES.souls).length===6",'all soul names');
+test("GAME_NAMES.conditions['12'].en.toLowerCase().includes('crit')",'condition names do not accidentally use same-named talent titles');
+test("gameName('skills',0)==='採礦'",'Chinese skill name');
+test("gameName('conditions',199)==='巨型蘑菇效果'",'permanent condition has identifiable Chinese label');
+vm.runInContext("I18N.language='en'",context);
+test("tr('更新草稿')==='Update draft'",'English action');
+test("tr('最大生命 (上次保存值)')==='Maximum health (last saved)'",'snapshot label is explicit in English');
+test("trMessage('上次保存的最大生命值, 遊戲會重新計算. 若要改變上限, 請在進階實驗的狀態效果調整已知生命加成').includes('recalculated')",'health limitation translated');
+test("gameName('skills',0)==='Mining'",'English skill name');
+test("tr('User data 名稱')==='User data 名稱'",'custom names stay unchanged');
+test("trMessage('欄位不可編輯: /custom/名稱')==='Field is not editable: /custom/名稱'",'error paths stay unchanged');
+test("trMessage('技能 ID 0, 原始經驗, 不是顯示等級').includes('saved XP')",'dynamic backend hint translated');
+test("trMessage('物品格 10 / Custom 名稱. 包含背包與裝備位置, 位置用途尚未逐格確認').includes('Custom 名稱')",'item name embedded in a hint is retained');
+test("tr('每次批量操作最多 128 筆').includes('128')",'bulk limit translated');
+const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');
+checks++;assert.ok(html.includes('id="language"')&&html.includes('/i18n.js')&&html.includes('/names.js'),'language switch and dictionaries loaded');
+checks++;assert.ok(!/https?:\/\//.test(html),'frontend does not load external resources');
+console.log('PASS '+checks+' UI metadata and localization checks');
