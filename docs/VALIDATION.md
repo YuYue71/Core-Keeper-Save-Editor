@@ -18,3 +18,7 @@ The offline GitHub-preparation run passed 275 checks from a clean source copy wi
 These checks establish parsing, controlled mutations, transaction behavior, data preservation and startup behavior. They do not establish every final game effect, future game-version compatibility, mod compatibility or Steam Cloud re-synchronization behavior.
 
 The game can recalculate or remove effects. Overspent character talent trees, extra pet talent display/stacking and world information versus terrain synchronization retain the limitations documented in the README.
+
+## Publication scope
+
+The public repository contains application source, build/package scripts, legal notices and technical documentation. Development test harnesses and local launchers are maintained separately in the development workspace. The historical counts above describe those recorded runs. A public source checkout can build and package without those files.

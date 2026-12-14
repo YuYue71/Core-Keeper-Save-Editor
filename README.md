@@ -47,16 +47,14 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 <details>
 <summary>開發者: 從原始碼建置</summary>
 
-需要 JDK 17 以上. 程式沒有第三方 Java 或前端執行相依:
+需要 Windows x64 與 JDK 17 以上, 沒有第三方 Java 或前端執行相依:
 
 ```powershell
-.uild.cmd
-.\start.cmd
+.\build.ps1
+java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-回歸檢查使用 `test.cmd`, `node tests/ui_test.js` 與 `python tests/http_test.py`. 後兩者需 Node.js 與 Python 3.10+; 一般使用者不需要這些工具. Java 測試可選擇傳入帳號資料夾, 只進行唯讀/記憶體檢查, 寫入僅使用隔離合成資料.
-
-`package-release.ps1` 使用 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.1/`. 原始碼與 GitHub 整理方式見 [發布說明](docs/PUBLISHING.md), 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
+執行 `.\package-windows.ps1` 以 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.1/`. 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
 
 </details>
 
@@ -115,16 +113,14 @@ Keep `app/` and `runtime/` beside the executable. Do not move the `.exe` alone; 
 <details>
 <summary>Developers: Build from source</summary>
 
-Requires JDK 17 or later, with no third-party Java or frontend runtime dependencies:
+Requires Windows x64 and JDK 17 or newer. There are no third-party Java or frontend runtime dependencies:
 
 ```powershell
-.uild.cmd
-.\start.cmd
+.\build.ps1
+java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-Run `test.cmd`, `node tests/ui_test.js` and `python tests/http_test.py` for regression checks. The latter commands require Node.js and Python 3.10+; regular users do not need them. Java tests optionally accept an account folder for read-only/in-memory checks. Writes use isolated synthetic data only.
-
-`package-release.ps1` uses jlink/jpackage to create a complete Windows portable image without WiX. Output is written to `Releases/v3.0.1/`. See [Publishing](docs/PUBLISHING.md), [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for development boundaries.
+Run `.\package-windows.ps1` to create a complete Windows portable build with jlink/jpackage, without WiX. Output is written to `Releases/v3.0.1/`. See [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for technical boundaries.
 
 </details>
 

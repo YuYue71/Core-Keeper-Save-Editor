@@ -18,3 +18,14 @@ Desktop.ini
 /exports/
 /private-data/
 /PROJECT_CONTEXT.md
+# Local development and publication-only files
+/*.cmd
+/tests/
+/使用說明.txt
+/prepare-github.ps1
+/package-release.ps1
+/docs/history/
+/docs/PUBLISHING.md
+/docs/GITHUB_ABOUT.md
+/docs/RELEASE_NOTES.md
+/docs/DISCORD_POST.txt
