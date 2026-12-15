@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const state = {catalog:null, doc:null, kind:'character', tab:'basic', page:0, busy:false, edit:null, drafts:new Map()};
-const labels = {characterType:'角色模式',hasPlayedOutro:'結局播放旗標',iconIndex:'世界圖示',bossesKilled:'Boss 擊殺紀錄','@name':'角色名稱',name:'名稱',coinAmount:'古代金幣',health:'目前生命',maxHealth:'最大生命 (上次保存值)',mode:'世界模式',value:'技能經驗',amount:'物品數量'};
+const labels = {Value:'效果數值',Duration:'持續時間',Timer:'計時值',characterType:'角色模式',hasPlayedOutro:'結局播放旗標',iconIndex:'世界圖示',bossesKilled:'Boss 擊殺紀錄','@name':'角色名稱',name:'名稱',coinAmount:'古代金幣',health:'目前生命',maxHealth:'最大生命 (上次保存值)',mode:'世界模式',value:'技能經驗',amount:'物品數量'};
 const modes = {'0':'一般 Standard','1':'困難 Hard','2':'創造 Creative','4':'休閒 Casual'};
 let token = location.hash.slice(1) || sessionStorage.getItem('ck-session');
 if(token){sessionStorage.setItem('ck-session',token);history.replaceState(null,'',location.pathname);}

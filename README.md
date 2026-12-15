@@ -1,4 +1,4 @@
-![Version](https://img.shields.io/badge/version-3.0.1-blue)
+![Version](https://img.shields.io/badge/version-3.0.4-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Java](https://img.shields.io/badge/Java-17%2B-orange)
 ![UI](https://img.shields.io/static/v1?label=UI&message=HTML%20%2F%20CSS%20%2F%20JavaScript&color=blue)
@@ -20,7 +20,7 @@
 
 Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 HTML/CSS/JavaScript 開發, 提供繁體中文與英文介面, 用來編輯現有角色與世界資訊.
 
-目前版本為 v3.0.1. 已查核 Core Keeper 1.3.1 規則與角色 JSON v12/v18 格式, 世界資訊 v1 及生成參數 JSON. 這些查核不代表每個遊戲效果, 模組組合或雲端同步流程都已完成遊戲實測.
+目前版本為 v3.0.4. 已查核 Core Keeper 1.3.1 規則與角色 JSON v12/v18 格式, 世界資訊 v1 及生成參數 JSON. 這些查核不代表每個遊戲效果, 模組組合或雲端同步流程都已完成遊戲實測.
 
 資料解析與修改在本機完成, 不上傳存檔. 本專案為非官方工具, 不附遊戲執行檔, DLL, 資源包或玩家存檔. 名稱與 ID 對照只用於辨識編輯項目.
 
@@ -28,8 +28,8 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 
 - **角色與世界資訊**: 編輯角色名稱, 古代金幣, 目前生命保存值, 角色模式與世界模式. 最大生命顯示為唯讀的上次保存值.
 - **技能, 天賦與靈魂**: 編輯技能經驗, 天賦節點及靈魂擁有/啟用狀態, 顯示可辨識名稱與天賦剩餘點數估算.
-- **既有物品與寵物**: 修改物品數量, 變體與鎖定, 寵物皮膚及詞條種類/啟用狀態. 寵物詞條可複數新增, 每隻最多 64 筆; 不提供新增背包物品或任意更換物品 ID.
-- **狀態效果與批量操作**: 從同版本已知來源新增狀態效果, 調整數值與持續時間; 寵物, 天賦, 靈魂及狀態效果支援目前角色的批量操作. 整批驗證成功才更新草稿.
+- **既有物品與寵物**: 修改物品數量, 變體與鎖定, 寵物皮膚及詞條種類/啟用狀態. 寵物詞條可複數新增, 每隻最多 64 筆; 可在進階實驗中直接修改既有物品格的 ID; 不在空格新增物品. 更換 ID 會清除舊名稱與附加資料並將變體歸零, 數量由使用者指定.
+- **狀態效果與批量操作**: 從同版本已知來源新增狀態效果, 調整數值與持續時間; 提供新增預覽、逐筆詳情及 382 項效果說明目錄, 顯示對應屬性、數值換算與定義規則; 寵物, 天賦, 靈魂及狀態效果支援目前角色的批量操作. 整批驗證成功才更新草稿.
 - **雙語與變更檢視**: 中英切換會保留目前草稿, 分頁及搜尋, 並保存語言偏好. 自訂名稱, 路徑與原始數值不翻譯.
 - **資料保留與復原**: 未修改欄位保留原始文字及精確數值. 支援修改比對, 群組還原, 匯出副本, 原始檔 SHA-256 衝突檢查及自動備份.
 
@@ -37,7 +37,7 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 
 適用 Windows 64 位元電腦. 可攜版已附執行環境, 不需另裝 Java 或遊戲模組.
 
-1. 在本儲存庫的 **Releases** 頁取得 `CoreKeeperEditor-v3.0.1-windows-x64.zip`.
+1. 在本儲存庫的 **Releases** 頁取得 `CoreKeeperEditor-v3.0.4-windows-x64.zip`.
 2. 一般使用者選 Windows x64 可攜版, 不需下載原始碼 ZIP.
 3. 先將 ZIP **全部解壓縮**, 再開啟 `CoreKeeperEditor` 資料夾.
 4. 執行 `CoreKeeperEditor.exe`. 編輯畫面會在預設瀏覽器開啟, 使用本機 `127.0.0.1` 網址.
@@ -54,7 +54,7 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-執行 `.\package-windows.ps1` 以 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.1/`. 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
+執行 `.\package-windows.ps1` 以 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.4/`. 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
 
 </details>
 
@@ -86,7 +86,7 @@ java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 
 Core Keeper Save Editor is a local Windows x64 save editor built with Java 17 and HTML/CSS/JavaScript. Its Traditional Chinese and English interfaces edit existing characters and world information.
 
-The current version is v3.0.1. Core Keeper 1.3.1 rules, character JSON v12/v18 formats, world information v1 and generation-settings JSON have been inspected. This does not mean every gameplay effect, mod combination or cloud-sync workflow has been tested in-game.
+The current version is v3.0.4. Core Keeper 1.3.1 rules, character JSON v12/v18 formats, world information v1 and generation-settings JSON have been inspected. This does not mean every gameplay effect, mod combination or cloud-sync workflow has been tested in-game.
 
 Parsing and editing take place on your computer. Saves are not uploaded. This unofficial tool includes no game executable, DLL, resource bundle or player save. Name/ID mappings identify editable entries.
 
@@ -94,8 +94,8 @@ Parsing and editing take place on your computer. Saves are not uploaded. This un
 
 - **Character and world information**: Edit names, Ancient Coins, saved current health, character mode and world mode. Maximum health is shown as a read-only last-saved value.
 - **Skills, talents and souls**: Edit skill XP, talent nodes and soul ownership/activation, with readable names and estimated talent balances.
-- **Existing items and pets**: Edit item amounts, variations and locks, pet skins and talent types/activation. Add multiple pet talents up to 64 per pet. Inventory item creation and arbitrary item-ID replacement are unavailable.
-- **Conditions and bulk operations**: Add conditions from known same-version sources and edit values/durations. Apply bulk pet, talent, soul and condition edits to the current character. The whole batch must validate before the draft changes.
+- **Existing items and pets**: Edit item amounts, variations and locks, pet skins and talent types/activation. Add multiple pet talents up to 64 per pet. Advanced editing allows direct ID changes in occupied slots. Changing ID clears the old name and auxiliary data and resets variation; the amount is specified by the user. Empty-slot item creation is unavailable.
+- **Conditions and bulk operations**: Add conditions from known same-version sources and edit values/durations. Addition previews, per-entry details and a 382-entry reference show attributes, value scaling and definition rules. Apply bulk pet, talent, soul and condition edits to the current character. The whole batch must validate before the draft changes.
 - **Bilingual review**: Switching language preserves the draft, tab and search, and saves the preference. Custom names, paths and raw values are not translated.
 - **Preservation and recovery**: Retain unchanged field text and exact numbers. Review differences, revert related groups, export copies and apply with source SHA-256 conflict checks and automatic backups.
 
@@ -103,7 +103,7 @@ Parsing and editing take place on your computer. Saves are not uploaded. This un
 
 Requires 64-bit Windows. The portable build includes its runtime. No separate Java installation or game mod is needed.
 
-1. Open this repository's **Releases** page and get `CoreKeeperEditor-v3.0.1-windows-x64.zip`.
+1. Open this repository's **Releases** page and get `CoreKeeperEditor-v3.0.4-windows-x64.zip`.
 2. Regular users should select the Windows x64 portable build rather than the source ZIP.
 3. **Extract the entire ZIP** and open the `CoreKeeperEditor` folder.
 4. Run `CoreKeeperEditor.exe`. Your default browser opens the editor at a local `127.0.0.1` address.
@@ -120,7 +120,7 @@ Requires Windows x64 and JDK 17 or newer. There are no third-party Java or front
 java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-Run `.\package-windows.ps1` to create a complete Windows portable build with jlink/jpackage, without WiX. Output is written to `Releases/v3.0.1/`. See [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for technical boundaries.
+Run `.\package-windows.ps1` to create a complete Windows portable build with jlink/jpackage, without WiX. Output is written to `Releases/v3.0.4/`. See [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for technical boundaries.
 
 </details>
 

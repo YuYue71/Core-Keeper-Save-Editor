@@ -35,3 +35,13 @@ maxHealth is a read-only saved calculation, not an editable permanent cap. World
 ## Native package
 
 jlink supplies a private runtime; jpackage supplies the Windows x64 launcher. The native executable requires its app/ and runtime/ folders. The application resolves its default home beside the packaged JAR, independently of the launch working directory.
+
+## Occupied-slot identity edits
+
+The item-id operation requires Advanced editing, an existing nonempty slot, a positive 32-bit ID and amount. A changed identity resets variation, clears the previous custom name and auxiliary payload, and preserves locks, slot count, auxiliary index and unknown fields. Unchanged IDs retain their name/payload/variation. Inventory session clearing and grouped restoration use the existing transaction path. Numeric validity does not establish that the game recognizes an ID or that a special item can work without its required payload.
+
+## Condition sample transport and descriptions
+
+ReferenceLibrary exposes conditionId and conditionValues as strict-JSON-safe metadata. Save-dialect scalars, including Infinity, remain strings; the browser never JSON.parse()s a raw condition sample. Generic select fields select the first enabled option when no valid default or retained selection exists. The backend still copies the full source sample and validates the complete transaction.
+
+Selected condition-table metadata and descriptions live alongside GAME_NAMES in web/names.js as CONDITION_INFO. Formatting in features.js is display-only; it never changes saved Value/Duration/Timer. The catalog covers 382 actual definitions and leaves unsupported trigger/scaling details explicit.

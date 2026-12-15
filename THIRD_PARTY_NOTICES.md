@@ -19,7 +19,7 @@ The source archive is the source of this editor, not the source of the JDK. It d
 
 Core Keeper and related names belong to their respective owners. This is an unofficial tool and is not affiliated with or endorsed by the game developers or publisher.
 
-The interface contains limited name/ID mappings used to identify save entries, inspected from an installed Core Keeper 1.3.1 copy. Some short labels are descriptive translations. These mappings do not grant a license to the game or relicense game text under MIT. No game executable, DLL, asset bundle, artwork, audio or player save is included.
+The interface contains limited name/ID mappings, selected condition-table flags and short localized effect descriptions used to identify save entries, inspected from an installed Core Keeper 1.3.1 copy. Some short labels are descriptive translations. These mappings and descriptions do not grant a license to the game or relicense game text under MIT. No game executable, DLL, asset bundle, artwork, audio or player save is included.
 
 ## Other dependencies
 

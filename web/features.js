@@ -14,7 +14,7 @@ function operation(title,note,fields,submit,submitText=tr('更新草稿')){
     if(field.type==='select'){input=element('select');for(const option of field.options){const node=element('option',option.label);node.value=option.value;node.disabled=!!option.disabled;input.append(node);}}
     else if(field.type==='raw'){input=element('textarea');input.rows=field.rows||6;input.spellcheck=false;}
     else{input=element('input');input.type=field.type==='boolean'?'checkbox':field.type==='number'?'number':'text';if(field.min!==undefined)input.min=field.min;if(field.max!==undefined)input.max=field.max;if(field.type==='number')input.step=field.step||'1';}
-    input.id='op-'+field.key;input.setAttribute('aria-label',field.label);if(field.type==='boolean')input.checked=draft[field.key]??field.value??false;else input.value=draft[field.key]??field.value??'';label.append(input);if(field.hint)label.append(element('small',trMessage(field.hint)));box.append(label);inputs[field.key]=input;
+    input.id='op-'+field.key;input.setAttribute('aria-label',field.label);if(field.type==='boolean')input.checked=draft[field.key]??field.value??false;else input.value=draft[field.key]??field.value??(field.type==='select'?field.options.find(o=>!o.disabled)?.value:'')??'';if(field.type==='select'&&!field.options.some(o=>String(o.value)===input.value&&!o.disabled))input.value=field.options.find(o=>!o.disabled)?.value??'';label.append(input);if(field.describe){const description=element('small',field.describe(input.value),'condition-description');input.onchange=()=>description.textContent=field.describe(input.value);label.append(description);}if(field.hint)label.append(element('small',trMessage(field.hint)));box.append(label);inputs[field.key]=input;
   }
   $('operationTitle').textContent=title;$('operationNote').textContent=trMessage(note);$('operationError').textContent='';$('operationForm').querySelector('[type=submit]').textContent=submitText;
   const values=()=>Object.fromEntries(fields.map(f=>[f.key,f.type==='boolean'?inputs[f.key].checked:inputs[f.key].value]));
@@ -50,9 +50,16 @@ function renderSkills(){
 function renderInventory(){renderSlots();}
 function pager(page,pages,change){const nav=element('div',undefined,'feature-pager');const prev=actionButton(tr('上一頁'),async()=>change(page-1)),next=actionButton(tr('下一頁'),async()=>change(page+1));prev.disabled=page===0;next.disabled=page+1>=pages;nav.append(prev,element('span',(page+1)+' / '+pages),next);return nav;}
 function renderSlots(){
-  const inv=smallJson('inventory'),names=smallJson('inventoryObjectNames'),locks=smallJson('lockedObjects');const section=card(tr('背包逐格編輯'),tr('選擇物品格以調整數量, 變體或鎖定. 空格僅供查看. 格號包含背包與裝備位置.'));const pages=Math.max(1,Math.ceil(inv.length/20));featureState.slotPage=Math.min(featureState.slotPage,pages-1);
-  for(let i=featureState.slotPage*20;i<Math.min(inv.length,(featureState.slotPage+1)*20);i++){const item=inv[i],row=element('div',undefined,'feature-row'),name=element('div','#'+i+' / '+(item.objectID?names[i]:tr('空格')));name.append(element('small','ID '+item.objectID+tr(' / 數量 ')+item.amount+tr(' / 變體 ')+item.variation+' / '+(locks[i]?tr('已鎖定'):tr('未鎖定'))));row.append(name);
+  const inv=smallJson('inventory'),names=smallJson('inventoryObjectNames'),locks=smallJson('lockedObjects');const section=card(tr('背包逐格編輯'),tr('選擇物品格以調整物品 ID, 數量, 變體或鎖定. 空格僅供查看. 格號包含背包與裝備位置.'));const pages=Math.max(1,Math.ceil(inv.length/20));featureState.slotPage=Math.min(featureState.slotPage,pages-1);
+  for(let i=featureState.slotPage*20;i<Math.min(inv.length,(featureState.slotPage+1)*20);i++){const item=inv[i],row=element('div',undefined,'feature-row'),name=element('div','#'+i+' / '+(item.objectID?(names[i]||'ID '+item.objectID):tr('空格')));name.append(element('small','ID '+item.objectID+tr(' / 數量 ')+item.amount+tr(' / 變體 ')+item.variation+' / '+(locks[i]?tr('已鎖定'):tr('未鎖定'))));row.append(name);
     if(item.objectID){row.append(actionButton(tr('編輯屬性'),async()=>operation(tr('物品格 ')+i+tr(' 屬性'),tr('變體可能影響物品狀態, 修改前需啟用進階實驗編輯.'),[{key:'amount',label:tr('數量'),type:'number',value:String(item.amount),min:1,max:2147483647},{key:'variation',label:tr('變體'),type:'number',value:String(item.variation),min:-2147483648,max:2147483647},{key:'locked',label:tr('鎖定物品格'),type:'boolean',value:!!locks[i]}],v=>commitOperation({action:'item-properties',slot:i,...v}))));}else row.append(element('small',tr('空格無物品可修改')));
+    if(item.objectID)row.append(actionButton(tr('修改物品 ID'),async()=>{
+      if(!expEnabled())throw Error(tr('此操作需先開啟進階實驗選項'));
+      operation(tr('物品格 ')+i+' / '+tr('修改物品 ID'),tr('更換 ID 時會清除舊物品名稱及附加資料, 並將變體歸零. 數量預設為 1. 請使用遊戲有效的正整數 ID; 特殊物品可能需要額外資料才能正常使用.'),[
+        {key:'objectID',label:tr('物品 ID'),type:'number',value:String(item.objectID),min:1,max:2147483647},
+        {key:'amount',label:tr('數量'),type:'number',value:'1',min:1,max:2147483647}
+      ],v=>commitOperation({action:'item-id',slot:i,...v}));
+    }));
     section.append(row);
   }section.append(pager(featureState.slotPage,pages,p=>{featureState.slotPage=p;paintFeature();}));
 }
@@ -76,16 +83,26 @@ function renderAdvanced(){
 function renderCharacterAdvanced(){
   const mode=card(tr('角色模式'),tr('0 一般, 1 硬核, 2 休閒. 休閒只開放目前已核對的 version 18. 創造角色的存檔分區與角色模式不同, 此處不提供推測的創造類型.'));const type=rowAt('/characterType');if(type)mode.append(actionButton(tr('修改角色模式'),async()=>openEdit(type)));
   const conditions=card(tr('狀態效果'),tr('以實際 Id 顯示. 支援來源模板新增, 刪除, Value, Duration 與 Timer. Duration 可填 Infinity, Timer 可以是負數.'));
-  conditions.append(actionButton(tr('新增來源效果'),async()=>operation(tr('新增狀態效果'),tr('使用同版本角色的完整效果模板, 不自行猜測 ID 意義.'),[{key:'template',label:tr('來源效果'),type:'select',options:samples('condition').map(s=>({value:s.key,label:'ID '+JSON.parse(s.raw).Id+' / '+gameName('conditions',JSON.parse(s.raw).Id)+' / '+s.source}))},{key:'count',label:tr('新增筆數'),type:'number',value:'1',min:1,max:64}],v=>commitMany(Array.from({length:boundedCount(v.count,64)},()=>({action:'condition',mode:'add',template:v.template}))))));
+  const conditionSamples=samples('condition');
+  const addCondition=actionButton(tr('新增來源效果'),async()=>{
+    if(!conditionSamples.length)throw Error(tr('此版本沒有可用的來源效果. 新增前需有同版本角色的效果樣本.'));
+    operation(tr('新增狀態效果'),tr('從同版本來源複製效果. 下方會顯示作用屬性、數值與持續時間; 相同效果是否生效依遊戲規則.'),[
+      {key:'template',label:tr('來源效果'),type:'select',value:conditionSamples[0].key,options:conditionSamples.map(s=>({value:s.key,label:'ID '+s.conditionId+' / '+gameName('conditions',s.conditionId)+' / '+s.source})),describe:key=>{const sample=conditionSamples.find(s=>s.key===key);return sample?conditionDetailText(sample.conditionId,sample.conditionValues):tr('請選擇來源效果');}},
+      {key:'count',label:tr('新增筆數'),type:'number',value:'1',min:1,max:64}
+    ],v=>commitMany(Array.from({length:boundedCount(v.count,64)},()=>({action:'condition',mode:'add',template:v.template}))));
+  });
+  addCondition.disabled=!conditionSamples.length;conditions.append(addCondition);
+  if(!conditionSamples.length)conditions.append(element('p',tr('此版本沒有可用的來源效果. 新增前需有同版本角色的效果樣本.'),'feature-note'));
+  renderConditionCatalog(conditions);
   // Keep non-finite values as text; parsing them in browser JSON would lose the save dialect.
   const conditionRows=state.doc.rows.filter(r=>/^\/conditionsList\/\d+\/Id$/.test(r.path)&&!r.removed);
   conditions.append(actionButton(tr('批量修改狀態效果'),async()=>operation(tr('批量修改狀態效果'),tr('僅修改勾選的欄位與效果. 相同種類的效果不保證疊加.'),[
-    {key:'setValue',label:tr('修改效果數值'),type:'boolean',value:false},{key:'Value',label:'Value',type:'text',value:'0'},
-    {key:'setDuration',label:tr('修改持續時間'),type:'boolean',value:false},{key:'Duration',label:'Duration',type:'text',value:'Infinity'},
-    {key:'setTimer',label:tr('修改計時值'),type:'boolean',value:false},{key:'Timer',label:'Timer',type:'text',value:'0'},
-    ...conditionRows.map(r=>({key:'select'+r.path.split('/')[2],label:'#'+r.path.split('/')[2]+' / '+gameName('conditions',r.raw),type:'boolean',value:false}))
+    {key:'setValue',label:tr('修改效果數值'),type:'boolean',value:false},{key:'Value',label:tr('效果數值'),type:'text',value:'0'},
+    {key:'setDuration',label:tr('修改持續時間'),type:'boolean',value:false},{key:'Duration',label:tr('持續時間'),type:'text',value:'Infinity'},
+    {key:'setTimer',label:tr('修改計時值'),type:'boolean',value:false},{key:'Timer',label:tr('計時值'),type:'text',value:'0'},
+    ...conditionRows.map(r=>({key:'select'+r.path.split('/')[2],label:'#'+r.path.split('/')[2]+' / '+gameName('conditions',r.raw),hint:conditionDetailText(r.raw,{Value:rowAt(r.path.replace('/Id','/Value'))?.raw,Duration:rowAt(r.path.replace('/Id','/Duration'))?.raw,Timer:rowAt(r.path.replace('/Id','/Timer'))?.raw}),type:'boolean',value:false}))
   ],v=>{const values={};for(const key of ['Value','Duration','Timer'])if(v['set'+key])values[key]=v[key];if(!Object.keys(values).length)throw Error(tr('請至少選擇一個要修改的欄位'));return commitMany(conditionRows.filter(r=>v['select'+r.path.split('/')[2]]).map(r=>({action:'condition',mode:'edit',index:Number(r.path.split('/')[2]),...values})));})));
-  for(const r of conditionRows){const index=Number(r.path.split('/')[2]),get=k=>rowAt('/conditionsList/'+index+'/'+k)?.raw??'0';const row=element('div',undefined,'feature-row');row.append(element('div','#'+index+' / ID '+r.raw+' / '+gameName('conditions',r.raw)),element('code','Value '+get('Value')+' / Duration '+get('Duration')));row.append(actionButton(tr('編輯效果'),async()=>operation(tr('狀態效果 #')+index,tr('單位與計時語意依遊戲, 保留原始數字與 Infinity.'), ['Value','Duration','Timer'].map(key=>({key,label:key,type:'text',value:get(key)})),v=>commitOperation({action:'condition',mode:'edit',index,...v}))));row.append(actionButton(tr('刪除效果'),async()=>commitOperation({action:'condition',mode:'remove',index})));conditions.append(row);}
+  for(const r of conditionRows){const index=Number(r.path.split('/')[2]),get=k=>rowAt('/conditionsList/'+index+'/'+k)?.raw??'0';const row=element('div',undefined,'feature-row');row.append(element('div','#'+index+' / ID '+r.raw+' / '+gameName('conditions',r.raw)),element('code',conditionFieldName('Value')+' '+get('Value')+' / '+conditionFieldName('Duration')+' '+get('Duration')));row.append(conditionDetails(r.raw,{Value:get('Value'),Duration:get('Duration'),Timer:get('Timer')}));row.append(actionButton(tr('編輯效果'),async()=>operation(tr('狀態效果 #')+index,tr('單位與計時語意依遊戲, 保留原始數字與 Infinity.'), ['Value','Duration','Timer'].map(key=>({key,label:conditionFieldName(key),type:'text',value:get(key)})),v=>commitOperation({action:'condition',mode:'edit',index,...v}))));row.append(actionButton(tr('刪除效果'),async()=>commitOperation({action:'condition',mode:'remove',index})));conditions.append(row);}
   const pets=card(tr('寵物屬性'),tr('調整現有寵物的天賦與皮膚. 可編輯項目依存檔資料而定.'));
   for(const pet of featureState.data.pets){pets.append(element('h4',tr('寵物物品格 ')+pet.slot));renderPetTalents(pets,pet);for(const field of pet.fields){if(field.key.endsWith('/Points')&&(pet.talents||[]).some(g=>field.key.startsWith(g.key+'/')))continue;const row=element('div',undefined,'feature-row');row.append(element('div',trMessage(field.label)),element('code',field.raw));row.append(actionButton(tr('編輯寵物欄位'),async()=>{if(field.type==='skin'){const itemId=smallJson('inventory')[pet.slot].objectID;const skinSamples=featureState.data.skins.filter(s=>s.version===state.doc.version&&s.itemId===itemId);operation(tr('寵物皮膚格 ')+pet.slot,tr('選擇已知且適用於此類寵物的皮膚.'),[{key:'raw',label:tr('皮膚模板'),type:'select',options:skinSamples.map(s=>({value:s.raw,label:s.source+' / '+s.raw}))}],v=>commitOperation({action:'pet',slot:pet.slot,key:field.key,raw:v.raw}));}else operation(tr('寵物格 ')+pet.slot+' '+field.key,field.hint,[{key:'raw',label:trMessage(field.label),type:'number',value:field.raw,min:0,max:field.key.endsWith('/Points')?1:2147483647}],v=>commitOperation({action:'pet',slot:pet.slot,key:field.key,raw:v.raw}));}));pets.append(row);}}
   if(!featureState.data.pets.length)pets.append(element('p',tr('此角色尚無可識別的寵物附加資料. 只提供目前角色既有寵物的屬性編輯.')));
@@ -108,6 +125,14 @@ function renderPetTalents(section,pet){
     for(const entry of group.entries){const row=element('div',undefined,'feature-row');const option=options.find(o=>o.id===entry.id),label=element('div','#'+(entry.index+1)+' / '+(option?petName(option):tr('未識別詞條')));label.append(element('small',entry.index>=9?tr('額外詞條'):tr('原有天賦格')));row.append(label,element('span',entry.points>0?tr('已啟用'):tr('未啟用')),actionButton(tr('修改詞條'),async()=>showEdit(entry)));
       if(entry.index>=9)row.append(actionButton(tr('移除額外詞條'),async()=>{if(await confirmAction(tr('移除此額外詞條?'),tr('將移除第 ')+(entry.index+1)+tr(' 筆詞條. 可在修改清單還原草稿.'),tr('移除詞條')))await commitOperation({action:'pet-talent',slot:pet.slot,key:group.key,mode:'remove',index:entry.index});}));section.append(row);
     }
+    const bulkEdit=actionButton(tr('批量修改詞條'),async()=>operation(tr('批量修改詞條'),tr('僅修改勾選的詞條. 未勾選修改啟用狀態時, 保留各詞條原有狀態.'),[
+      {key:'setType',label:tr('修改增益種類'),type:'boolean',value:true},
+      {key:'id',label:tr('增益種類'),type:'select',options:options.map(o=>({value:o.id,label:petName(o)})),value:options[0]?.id??''},
+      {key:'setActive',label:tr('修改啟用狀態'),type:'boolean',value:false},
+      {key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},
+      ...group.entries.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))
+    ],v=>commitMany(petTalentBulkOperations(pet.slot,group,v))));
+    bulkEdit.disabled=!options.length||!group.entries.length;section.append(bulkEdit);
     section.append(actionButton(tr('批量切換詞條'),async()=>operation(tr('批量切換詞條'),tr('只更改勾選詞條的啟用狀態, 種類維持原樣.'),[{key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},...group.entries.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))],v=>commitMany(group.entries.filter(e=>v['select'+e.index]).map(e=>({action:'pet-talent',slot:pet.slot,key:group.key,mode:'edit',index:e.index,id:e.id,points:v.active?1:0}))))));
     const add=actionButton(tr('新增額外詞條'),async()=>showEdit(null));add.disabled=total>=64||!options.length;section.append(add,element('small',tr('本工具每隻寵物最多編輯 64 筆詞條.')));
   }
@@ -126,3 +151,38 @@ function renderWorldAdvanced(){
 
 function boundedCount(raw,max){const n=Number(raw);if(!Number.isInteger(n)||n<1||n>max)throw Error(tr('數量超出可用範圍'));return n;}
 async function commitMany(operations){if(!operations.length)throw Error(tr('請至少勾選一個項目'));if(operations.length>128)throw Error(tr('每次批量操作最多 128 筆'));return commitOperation({action:'multi',operations});}
+
+function conditionFieldName(key){return {Value:tr('效果數值'),Duration:tr('持續時間'),Timer:tr('計時值')}[key]||key;}
+function petTalentBulkOperations(slot,group,values){
+  if(!values.setType&&!values.setActive)throw Error(tr('請選擇要修改的詞條屬性'));
+  return group.entries.filter(e=>values['select'+e.index]).map(e=>({action:'pet-talent',slot,key:group.key,mode:'edit',index:e.index,id:values.setType?values.id:e.id,points:values.setActive?(values.active?1:0):e.points}));
+}
+
+function conditionDetailText(id,values={}){
+  const info=CONDITION_INFO[String(id)],english=I18N.language==='en',lines=[];
+  if(!info)return tr('尚無此 ID 的效果定義. 原始數值仍會保留.');
+  lines.push(tr('主要屬性: ')+(info.effect?(english?info.effectName.en:info.effectName.zh):tr('特殊觸發或無直接彙總屬性, 需依遊戲邏輯判定')));
+  const raw=values.Value,hasValue=raw!==undefined&&raw!==null&&Number.isFinite(Number(raw));
+  let displayed=tr('效果數值');
+  if(hasValue){let n=Number(raw);if(info.skipShowingSignInfrontOfValue)n=Math.abs(n);displayed=info.showDecimal?(n/10).toFixed(1):String(n);if(info.showAsDamageDeviation)displayed=tr('由遊戲換算的傷害範圍');}
+  const description=english?info.description.en:info.description.zh;
+  lines.push(tr('作用說明: ')+(description?description.replace(/\{0\}/g,displayed).replace(/\{\d+\}/g,tr('其他遊戲參數')):gameName('conditions',id)+tr(' (詳細倍率與觸發條件尚未取得)')));
+  if(raw!==undefined){lines.push(conditionFieldName('Value')+': '+raw+(info.showDecimal?' / '+tr('顯示數值: ')+displayed+tr(' (原始值 / 10)'):''));}
+  else if(info.showDecimal)lines.push(tr('數值單位: 遊戲顯示值為原始 Value / 10'));
+  if(values.Duration!==undefined)lines.push(conditionFieldName('Duration')+': '+(String(values.Duration)==='Infinity'?tr('無限時長 (仍可被遊戲清除)'):values.Duration+tr(' 秒 (原始持續時間)')));
+  if(values.Timer!==undefined)lines.push(conditionFieldName('Timer')+': '+values.Timer+tr(' (原始計時值, 不是剩餘時間預估)'));
+  const flags=[info.isPermanent?tr('永久效果旗標'):tr('非永久效果旗標'),info.isNegative?tr('負面效果旗標'):tr('未標記為負面效果'),info.isUnique?tr('唯一效果旗標'):tr('非唯一效果旗標'),info.isAdditiveWithSelf?tr('允許同類直接累加'):tr('未允許同類直接累加')];
+  if(info.isInheritedByProjectiles)flags.push(tr('投射物繼承'));
+  if(info.overrideIfRemainingValueIsHigher)flags.push(tr('剩餘數值較高時覆寫'));
+  lines.push(tr('定義規則: ')+flags.join(' / '));
+  return lines.join('\n');
+}
+function conditionDetails(id,values){const details=element('details',undefined,'condition-details');details.append(element('summary',tr('效果詳情')),element('p',conditionDetailText(id,values),'condition-description'));return details;}
+function renderConditionCatalog(section){
+  const catalog=element('details',undefined,'condition-catalog');catalog.append(element('summary',tr('狀態效果說明目錄')));
+  const search=element('input');search.placeholder=tr('搜尋名稱、ID 或增益');search.setAttribute('aria-label',search.placeholder);const list=element('div');catalog.append(search,list);section.append(catalog);
+  const draw=()=>{list.replaceChildren();const query=search.value.trim().toLowerCase(),ids=Object.keys(CONDITION_INFO).filter(id=>[id,gameName('conditions',id),conditionDetailText(id)].join(' ').toLowerCase().includes(query));
+    list.append(element('p',tr('符合條件的效果: ')+ids.length+tr(' 筆, 顯示前 40 筆. 請搜尋縮小範圍.'),'feature-note'));
+    for(const id of ids.slice(0,40)){const details=conditionDetails(id);details.children[0].textContent='ID '+id+' / '+gameName('conditions',id);list.append(details);}
+  };search.oninput=draw;catalog.ontoggle=()=>{if(catalog.open)draw();};
+}

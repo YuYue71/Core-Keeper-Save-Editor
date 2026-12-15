@@ -36,5 +36,19 @@ final class ReferenceLibrary {
     static String raw(String text,Json.Node n){return text.substring(n.start,n.end);}
     Sample sample(String key,String kind,int version){Sample s=samples.get(key);if(s==null||!s.kind.equals(kind))throw new IllegalArgumentException("找不到來源模板, 請重新整理");if(s.version!=version)throw new IllegalArgumentException("模板與目標存檔版本不同, 請選同版本來源");return s;}
     Set<Integer> observed(String field,int version){Set<Integer> ids=new TreeSet<>();characters.values().stream().filter(n->intOf(n.get("version"))==version).forEach(n->{Json.Node a=n.get(field);if(a!=null)for(Json.Node x:a.array())ids.add(intOf(x));});return ids;}
-    List<Object> publicSamples(){List<Object> out=new ArrayList<>();for(Sample s:samples.values())if(!s.kind.equals("item"))out.add(Map.of("key",s.key,"kind",s.kind,"version",s.version,"source",s.source,"slot",s.index,"name",s.name,"raw",s.raw,"hasAux",!s.aux.isEmpty()&&!Json.parse(s.aux).get("data").string().isEmpty()));return out;}
+    List<Object> publicSamples(){
+        List<Object> out=new ArrayList<>();
+        for(Sample s:samples.values())if(!s.kind.equals("item")){
+            Map<String,Object> row=new LinkedHashMap<>(Map.of("key",s.key,"kind",s.kind,"version",s.version,"source",s.source,"slot",s.index,"name",s.name,"raw",s.raw,"hasAux",!s.aux.isEmpty()&&!Json.parse(s.aux).get("data").string().isEmpty()));
+            if(s.kind.equals("condition")){
+                Json.Node condition=Json.parse(s.raw);row.put("conditionId",intOf(condition.get("Id")));
+                Map<String,String> values=new LinkedHashMap<>();
+                // Non-finite save scalars must remain strings in the strict JSON API.
+                for(String key:List.of("Value","Duration","Timer"))if(condition.get(key)!=null)values.put(key,raw(s.raw,condition.get(key)));
+                row.put("conditionValues",values);
+            }
+            out.add(row);
+        }
+        return out;
+    }
 }

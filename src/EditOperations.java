@@ -24,6 +24,21 @@ final class EditOperations {
             Map<String,Object> after=obj(Json.value(Json.parse(working)));Map<String,String> patches=new LinkedHashMap<>();for(String key:before.keySet())if(!same(before.get(key),after.get(key)))patches.put("/"+Json.escapePath(key),Json.saveStringify(after.get(key)));return patches;
         }
         switch(action){
+            case "item-id" -> {
+                require(character,"請選擇角色");experimental(request);
+                List<Object> inv=list(root,"inventory"),names=list(root,"inventoryObjectNames"),aux=list(root,"inventoryAuxData");
+                int slot=num(request,"slot"),id=num(request,"objectID"),amount=num(request,"amount");
+                require(slot>=0&&slot<inv.size()&&slot<names.size()&&slot<aux.size(),"格號超出範圍");
+                Map<String,Object> item=obj(inv.get(slot));int previous=integer(item.get("objectID"));
+                require(previous>0,"空格不可建立物品或修改數量");require(id>0,"物品 ID 需為正整數");require(amount>0,"數量需為正整數");
+                if(id!=previous){
+                    // Item-specific payloads must not be carried across an identity change.
+                    Map<String,Object> extra=obj(aux.get(slot));require(extra.get("data") instanceof String,"物品附加資料格式錯誤");
+                    if(integer(item.get("variation"))!=0){int count=integer(item.getOrDefault("variationUpdateCount",BigDecimal.ZERO));require(count<Integer.MAX_VALUE,"變體更新序號已達上限");item.put("variationUpdateCount",BigDecimal.valueOf(count+1L));}
+                    item.put("objectID",BigDecimal.valueOf(id));item.put("variation",BigDecimal.ZERO);names.set(slot,"");extra.put("data","");
+                }
+                item.put("amount",BigDecimal.valueOf(amount));
+            }
             case "item-properties" -> {
                 require(character,"請選擇角色");List<Object> inv=list(root,"inventory");int slot=num(request,"slot");require(slot>=0&&slot<inv.size(),"格號超出範圍");Map<String,Object> item=obj(inv.get(slot));require(integer(item.get("objectID"))>0,"空格不可建立物品或修改數量");
                 if(request.containsKey("amount")){int amount=num(request,"amount");require(amount>0,"數量需為正整數");item.put("amount",BigDecimal.valueOf(amount));}
@@ -107,7 +122,7 @@ final class EditOperations {
             if(touched.stream().anyMatch(Set.of("inventory","inventoryObjectNames","inventoryAuxData","lockedObjects")::contains)){
                 int size=now.get("inventory").array().size();for(String f:List.of("inventoryObjectNames","inventoryAuxData","lockedObjects"))require(now.get(f)!=null&&now.get(f).array().size()==size,"背包關聯陣列長度不符");
                 require(size==old.get("inventory").array().size(),"本版不擴張物品總格數");
-                for(int i=0;i<size;i++){Json.Node item=now.get("inventory").array().get(i);int id=ReferenceLibrary.intOf(item.get("objectID")),amount=ReferenceLibrary.intOf(item.get("amount"));Json.Node previous=old.get("inventory").array().get(i);require(id==ReferenceLibrary.intOf(previous.get("objectID")),"不可新增或更換物品類型");require(now.get("inventoryObjectNames").array().get(i).value.equals(old.get("inventoryObjectNames").array().get(i).value),"不可更換物品名稱");if(id==0)require(same(Json.value(item),Json.value(previous)),"空格不可新增物品或屬性");if(!same(Json.value(item),Json.value(old.get("inventory").array().get(i))))require(id>=0&&amount>=0&&(id==0||amount>0),"物品 ID 或數量錯誤");require(now.get("inventoryObjectNames").array().get(i).value instanceof String,"物品名稱型別錯誤");require(now.get("lockedObjects").array().get(i).value instanceof Boolean,"鎖定欄位型別錯誤");Json.Node aux=now.get("inventoryAuxData").array().get(i);require(ReferenceLibrary.intOf(aux.get("index"))>=0&&aux.get("data").value instanceof String,"物品附加資料格式錯誤");}
+                for(int i=0;i<size;i++){Json.Node item=now.get("inventory").array().get(i);int id=ReferenceLibrary.intOf(item.get("objectID")),amount=ReferenceLibrary.intOf(item.get("amount"));Json.Node previous=old.get("inventory").array().get(i);int previousId=ReferenceLibrary.intOf(previous.get("objectID"));require(id==previousId||(previousId>0&&id>0),"不可在空格新增物品或清空物品格");Object name=now.get("inventoryObjectNames").array().get(i).value;require(name.equals(old.get("inventoryObjectNames").array().get(i).value)||(previousId>0&&name.equals("")),"不可更換物品名稱");if(id!=previousId)require(now.get("inventoryAuxData").array().get(i).get("data").string().isEmpty(),"更換物品 ID 需清除舊附加資料");if(id==0)require(same(Json.value(item),Json.value(previous)),"空格不可新增物品或屬性");if(!same(Json.value(item),Json.value(old.get("inventory").array().get(i))))require(id>=0&&amount>=0&&(id==0||amount>0),"物品 ID 或數量錯誤");require(now.get("inventoryObjectNames").array().get(i).value instanceof String,"物品名稱型別錯誤");require(now.get("lockedObjects").array().get(i).value instanceof Boolean,"鎖定欄位型別錯誤");Json.Node aux=now.get("inventoryAuxData").array().get(i);require(ReferenceLibrary.intOf(aux.get("index"))>=0&&aux.get("data").value instanceof String,"物品附加資料格式錯誤");}
             }
             if(touched.contains("characterType"))require(Set.of(0,1,2).contains(ReferenceLibrary.intOf(now.get("characterType"))),"角色模式只接受 0 一般, 1 硬核, 2 休閒");
             if(touched.contains("conditionsList"))for(Json.Node entry:now.get("conditionsList").array()){require(entry.value instanceof Map,"狀態效果格式錯誤");ReferenceLibrary.intOf(entry.get("Id"));for(String k:List.of("Value","Duration","Timer"))require(entry.get(k)!=null&&(entry.get(k).value instanceof BigDecimal||entry.get(k).value instanceof Json.NonFinite),"狀態效果缺少數值欄位");}

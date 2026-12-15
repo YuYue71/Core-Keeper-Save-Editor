@@ -15,3 +15,7 @@ Inventory/pet content edits therefore clear a recognized uint4 session marker us
 The inspected effect calculation iterates the actual talent buffer length; the game talent UI reads the first 9 entries. Extra talents can therefore lack a visible slot. Some effects work only for specific pet types, have zero or overridden strengths, or obey stacking limits. Resetting talents in the game may clear activation.
 
 Strength and condition definitions belong to game assets, not per-entry save values. The editor does not invent arbitrary effects or expose a fake multiplier field. Serialization and inventory-import checks do not replace in-game effect verification.
+
+## Bulk editing
+
+Select Bulk edit talent types for an existing pet talent group. Select entries and a known bonus type. Activation is preserved for each entry unless Change activation state is selected. The existing controlled multi operation validates the whole batch before updating the draft; reverting the inventory group restores related session markers as well.

@@ -1,5 +1,24 @@
 # Changelog
 
+## v3.0.4
+
+- Fix condition-add dialogs failing on Infinity and select fields lacking a default option.
+- Expose strict-JSON-safe condition sample IDs and raw scalar strings.
+- Add condition previews, per-entry details and a searchable 382-entry reference with inspected attribute/rule metadata and value scaling.
+
+
+## v3.0.3
+
+- Add direct positive item-ID changes for occupied slots with explicit amounts.
+- Clear old item names/auxiliary data and reset variation on identity changes, preserving slot locks, array lengths and auxiliary indexes.
+
+
+## v3.0.2
+
+- Complete Traditional Chinese condition names and localize condition fields in bulk and single-entry dialogs.
+- Add bulk pet talent type editing, preserving each activation state unless explicitly changed.
+
+
 ## v3.0.1
 
 - Make the saved maximum-health snapshot read-only and explain the game's recalculation in both languages.
