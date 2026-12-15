@@ -9,17 +9,32 @@ function samples(kind,compatible=true){return featureState.data.samples.filter(s
 function actionButton(text,handler,primary=false){const b=element('button',text,primary?'primary':'');b.type='button';b.onclick=()=>run(handler);return b;}
 function card(title,note){const section=element('section',undefined,'feature-card');section.append(element('h3',title));if(note)section.append(element('p',note,'feature-note'));$('featurePanel').append(section);return section;}
 function operation(title,note,fields,submit,submitText=tr('更新草稿')){
-  const key=state.doc.id+'|'+title, draft=featureState.dialogDrafts.get(key)||{};const box=$('operationFields');box.replaceChildren();const inputs={};
-  for(const field of fields){const label=element('label',trMessage(field.label));let input;
+  const key=state.doc.id+'|'+title,draft=featureState.dialogDrafts.get(key)||{},box=$('operationFields'),inputs={},descriptions=[],searches=[];box.replaceChildren();
+  for(const field of fields){
+    const label=element('label',trMessage(field.label));let input;
     if(field.type==='select'){input=element('select');for(const option of field.options){const node=element('option',option.label);node.value=option.value;node.disabled=!!option.disabled;input.append(node);}}
     else if(field.type==='raw'){input=element('textarea');input.rows=field.rows||6;input.spellcheck=false;}
     else{input=element('input');input.type=field.type==='boolean'?'checkbox':field.type==='number'?'number':'text';if(field.min!==undefined)input.min=field.min;if(field.max!==undefined)input.max=field.max;if(field.type==='number')input.step=field.step||'1';}
-    input.id='op-'+field.key;input.setAttribute('aria-label',field.label);if(field.type==='boolean')input.checked=draft[field.key]??field.value??false;else input.value=draft[field.key]??field.value??(field.type==='select'?field.options.find(o=>!o.disabled)?.value:'')??'';if(field.type==='select'&&!field.options.some(o=>String(o.value)===input.value&&!o.disabled))input.value=field.options.find(o=>!o.disabled)?.value??'';label.append(input);if(field.describe){const description=element('small',field.describe(input.value),'condition-description');input.onchange=()=>description.textContent=field.describe(input.value);label.append(description);}if(field.hint)label.append(element('small',trMessage(field.hint)));box.append(label);inputs[field.key]=input;
+    input.id='op-'+field.key;input.setAttribute('aria-label',field.label);input.required=!!field.required;
+    if(field.type==='boolean')input.checked=draft[field.key]??field.value??false;
+    else input.value=draft[field.key]??field.value??(field.type==='select'?field.options.find(o=>!o.disabled)?.value:'')??'';
+    if(field.type==='select'&&!field.options.some(o=>String(o.value)===input.value&&!o.disabled))input.value=field.options.find(o=>!o.disabled)?.value??'';
+    if(field.searchable){label.className='operation-wide';const searchLabel=element('label',field.searchLabel,'operation-wide'),search=element('input'),status=element('small',undefined,'feature-note');search.type='search';search.setAttribute('aria-label',field.searchLabel);search.placeholder=field.searchLabel;search.id='op-'+field.key+'-search';searchLabel.append(search,status);box.append(searchLabel);searches.push({field,input,search,status});}
+    label.append(input);if(field.describe){const node=element('small',undefined,'condition-description');label.append(node);descriptions.push({field,input,node});}if(field.hint)label.append(element('small',trMessage(field.hint)));box.append(label);inputs[field.key]=input;
   }
-  $('operationTitle').textContent=title;$('operationNote').textContent=trMessage(note);$('operationError').textContent='';$('operationForm').querySelector('[type=submit]').textContent=submitText;
   const values=()=>Object.fromEntries(fields.map(f=>[f.key,f.type==='boolean'?inputs[f.key].checked:inputs[f.key].value]));
+  const refresh=()=>{const current=values();for(const d of descriptions)d.node.textContent=d.field.describe(d.input.value,current);};
+  for(const input of Object.values(inputs)){input.oninput=refresh;input.onchange=refresh;}
+  for(const {field,input,search,status} of searches){
+    const filter=()=>{const query=search.value.trim().toLowerCase(),previous=input.value,options=field.options.filter(o=>(o.searchText||o.label).toLowerCase().includes(query));
+      if(/^\d+$/.test(query))options.sort((a,b)=>(String(b.value)===query?1:0)-(String(a.value)===query?1:0));
+      input.replaceChildren();for(const option of options){const node=element('option',option.label);node.value=option.value;node.disabled=!!option.disabled;input.append(node);}
+      input.value=options.some(o=>String(o.value)===previous)?previous:options.find(o=>!o.disabled)?.value??'';status.textContent=tr('符合條件的效果: ')+options.length;refresh();
+    };search.oninput=filter;search.onsearch=filter;search.value='';filter();
+  }
+  refresh();$('operationTitle').textContent=title;$('operationNote').textContent=trMessage(note);$('operationError').textContent='';$('operationForm').querySelector('[type=submit]').textContent=submitText;
   const close=()=>{featureState.dialogDrafts.set(key,values());$('operationDialog').close();};$('operationClose').onclick=close;$('operationCancel').onclick=close;$('operationDialog').oncancel=e=>{e.preventDefault();close();};
-  $('operationForm').onsubmit=e=>{e.preventDefault();run(async()=>{try{await submit(values());featureState.dialogDrafts.delete(key);$('operationDialog').close();}catch(error){$('operationError').textContent=error.message;}});};$('operationDialog').showModal();inputs[fields[0]?.key]?.focus();
+  $('operationForm').onsubmit=e=>{e.preventDefault();run(async()=>{try{await submit(values());featureState.dialogDrafts.delete(key);$('operationDialog').close();}catch(error){$('operationError').textContent=error.message;}});};$('operationDialog').showModal();(searches[0]?.search||inputs[fields[0]?.key])?.focus();
 }
 async function commitOperation(op){state.doc=await api('operate',{revision:state.doc.revision,operation:{...op,experimental:expEnabled()}});featureState.key=null;draw();notice(tr('草稿已更新. 可在修改清單檢查或還原.'));}
 async function editScalar(path,raw){state.doc=await api('edit',{revision:state.doc.revision,edits:[{path,raw}],experimental:expEnabled()});featureState.key=null;draw();notice(tr('草稿已更新.'));}
@@ -82,17 +97,19 @@ function renderAdvanced(){
 }
 function renderCharacterAdvanced(){
   const mode=card(tr('角色模式'),tr('0 一般, 1 硬核, 2 休閒. 休閒只開放目前已核對的 version 18. 創造角色的存檔分區與角色模式不同, 此處不提供推測的創造類型.'));const type=rowAt('/characterType');if(type)mode.append(actionButton(tr('修改角色模式'),async()=>openEdit(type)));
-  const conditions=card(tr('狀態效果'),tr('以實際 Id 顯示. 支援來源模板新增, 刪除, Value, Duration 與 Timer. Duration 可填 Infinity, Timer 可以是負數.'));
-  const conditionSamples=samples('condition');
-  const addCondition=actionButton(tr('新增來源效果'),async()=>{
-    if(!conditionSamples.length)throw Error(tr('此版本沒有可用的來源效果. 新增前需有同版本角色的效果樣本.'));
-    operation(tr('新增狀態效果'),tr('從同版本來源複製效果. 下方會顯示作用屬性、數值與持續時間; 相同效果是否生效依遊戲規則.'),[
-      {key:'template',label:tr('來源效果'),type:'select',value:conditionSamples[0].key,options:conditionSamples.map(s=>({value:s.key,label:'ID '+s.conditionId+' / '+gameName('conditions',s.conditionId)+' / '+s.source})),describe:key=>{const sample=conditionSamples.find(s=>s.key===key);return sample?conditionDetailText(sample.conditionId,sample.conditionValues):tr('請選擇來源效果');}},
+  const conditions=card(tr('狀態效果'),tr('從固定目錄新增狀態效果, 可修改數值及持續時間, 不需角色已有此效果. 計時值保留原始語意.'));
+  const conditionIds=featureState.data.conditionCatalogIds||[];
+  const addCondition=actionButton(tr('新增狀態效果'),async()=>{
+    if(!conditionIds.length)throw Error(tr('此版本尚未支援固定狀態效果目錄'));
+    operation(tr('新增狀態效果'),tr('直接從固定目錄新增效果. 可依 ID 或中英文名稱搜尋, 並設定原始數值與持續時間. 同類效果是否疊加依遊戲規則.'),[
+      {key:'id',label:tr('狀態效果'),type:'select',required:true,searchable:true,searchLabel:tr('搜尋效果 ID 或名稱'),value:String(conditionIds[0]),options:conditionIds.map(id=>({value:String(id),label:'ID '+id+' / '+gameName('conditions',id),searchText:'ID '+id+' '+(GAME_NAMES.conditions[id]?.zh||'')+' '+(GAME_NAMES.conditions[id]?.en||'')})),describe:(id,v)=>id===''?tr('沒有符合的效果, 請調整搜尋'):conditionDetailText(id,{Value:v.Value,Duration:v.Duration,Timer:'0'})},
+      {key:'Value',label:tr('效果數值'),type:'number',value:'1',min:-2147483648,max:2147483647,hint:tr('輸入原始整數. 部分效果的遊戲顯示值為原始值 / 10, 請參考上方預覽.')},
+      {key:'Duration',label:tr('持續時間'),type:'text',value:'60',hint:tr('單位為秒. 可輸入 Infinity 代表無限時長.')},
       {key:'count',label:tr('新增筆數'),type:'number',value:'1',min:1,max:64}
-    ],v=>commitMany(Array.from({length:boundedCount(v.count,64)},()=>({action:'condition',mode:'add',template:v.template}))));
+    ],v=>{if(!v.id)throw Error(tr('請選擇固定目錄中的有效狀態 ID'));return commitMany(Array.from({length:boundedCount(v.count,64)},()=>({action:'condition',mode:'add',id:Number(v.id),Value:v.Value,Duration:v.Duration})));});
   });
-  addCondition.disabled=!conditionSamples.length;conditions.append(addCondition);
-  if(!conditionSamples.length)conditions.append(element('p',tr('此版本沒有可用的來源效果. 新增前需有同版本角色的效果樣本.'),'feature-note'));
+  addCondition.disabled=!conditionIds.length;conditions.append(addCondition);
+  if(!conditionIds.length)conditions.append(element('p',tr('此版本尚未支援固定狀態效果目錄'),'feature-note'));
   renderConditionCatalog(conditions);
   // Keep non-finite values as text; parsing them in browser JSON would lose the save dialect.
   const conditionRows=state.doc.rows.filter(r=>/^\/conditionsList\/\d+\/Id$/.test(r.path)&&!r.removed);

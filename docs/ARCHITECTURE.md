@@ -42,6 +42,12 @@ The item-id operation requires Advanced editing, an existing nonempty slot, a po
 
 ## Condition sample transport and descriptions
 
-ReferenceLibrary exposes conditionId and conditionValues as strict-JSON-safe metadata. Save-dialect scalars, including Infinity, remain strings; the browser never JSON.parse()s a raw condition sample. Generic select fields select the first enabled option when no valid default or retained selection exists. The backend still copies the full source sample and validates the complete transaction.
+ReferenceLibrary exposes conditionId and conditionValues as strict-JSON-safe metadata. Save-dialect scalars, including Infinity, remain strings; the browser never JSON.parse()s a raw condition sample. Generic select fields select the first enabled option when no valid default or retained selection exists. The safe source metadata remains available for inspection; condition creation now uses ConditionCatalog and validates the complete transaction.
 
 Selected condition-table metadata and descriptions live alongside GAME_NAMES in web/names.js as CONDITION_INFO. Formatting in features.js is display-only; it never changes saved Value/Duration/Timer. The catalog covers 382 actual definitions and leaves unsupported trigger/scaling details explicit.
+
+## Fixed condition creation
+
+ConditionCatalog owns the inspected contiguous ID range 1..381 and supported save-format versions 12/18. SaveService.options exposes conditionCatalogIds independently of ReferenceLibrary samples. The condition/add operation constructs Id, signed-int Value, nonnegative finite-or-Infinity Duration and Timer=0. The existing multi transaction applies 1..64 UI copies atomically and leaves unrelated roots unchanged.
+
+The generic operation dialog supports searchable select fields. Filtering compares both localized names and the ID, prioritizes exact numeric matches, preserves a selection only while it remains available and refreshes the description from all current input values. The editor does not derive the selector from the active or other characters.

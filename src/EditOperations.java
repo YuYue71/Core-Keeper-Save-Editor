@@ -70,7 +70,7 @@ final class EditOperations {
             }
             case "condition" -> {
                 require(character,"請選擇角色");experimental(request);List<Object> conditions=list(root,"conditionsList");String mode=str(request,"mode");require(Set.of("add","edit","remove","clear").contains(mode),"不支援的狀態效果操作");
-                if(mode.equals("add")){ReferenceLibrary.Sample sample=library.sample(str(request,"template"),"condition",version);conditions.add(Json.value(Json.parse(sample.raw())));}
+                if(mode.equals("add"))conditions.add(ConditionCatalog.create(version,num(request,"id"),str(request,"Value"),str(request,"Duration")));
                 else if(mode.equals("clear"))conditions.clear();
                 else {int index=num(request,"index");require(index>=0&&index<conditions.size(),"狀態效果序號錯誤");if(mode.equals("remove"))conditions.remove(index);else {
                     Map<String,Object> entry=obj(conditions.get(index));for(String k:List.of("Value","Duration","Timer"))if(request.containsKey(k)){Object value=Json.value(Json.parse(str(request,k)));if(k.equals("Duration")&&value instanceof Json.NonFinite f)require(f.token().equals("Infinity"),"Duration 只接受正 Infinity");else{require(value instanceof BigDecimal,"狀態數值必須是有限數字");require(((BigDecimal)value).abs().compareTo(new BigDecimal("1e12"))<=0,"狀態數值過大");if(k.equals("Duration"))require(((BigDecimal)value).signum()>=0,"持續時間不可為負數");}entry.put(k,value);}

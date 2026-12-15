@@ -15,7 +15,7 @@ Existing condition editing is a separate route to modify known bonuses. conditio
 | 16 | Permanent maximum-health increase |
 | 199 / 200 / 201 / 242 / 300 / 301 | Saved permanent-food-related effects |
 
-These IDs identify types, not guaranteed units or safe unlimited ranges. Use known same-version effect sources and retain backups. Duration=Infinity does not bypass death, dispel or other removal rules. The editor does not silently convert a requested maximum-health value into a different effect.
+These IDs identify types, not guaranteed units or safe unlimited ranges. Use the inspected condition catalog and retain backups. Duration=Infinity does not bypass death, dispel or other removal rules. The editor does not silently convert a requested maximum-health value into a different effect.
 
 Skill XP and talents produce condition bonuses, but levels remain capped by the game and overspent talent trees may reset. Soul powers and suitable support-pet effects can also influence the character. Item variation is not a general damage/armor multiplier and should not be treated as one.
 
@@ -29,6 +29,6 @@ The editor includes 382 actual condition definitions (IDs 0..381); ID 382 is an 
 
 350 entries have a localized description, including the game's useSameDescAsId aliases. The remaining entries show the available name and mapping with an explicit unavailable-details message. Game formatting applies Value / 10 for 108 showDecimal definitions. For example, condition ID 5 with Value=250 is displayed as 25.0 health per second, while ID 199 maps to permanent maximum health and can show its saved contribution. These are saved-effect previews, not a simulation of every equipment/skill cap or trigger.
 
-The add dialog previews the selected same-version sample. Infinity is carried through the API as a scalar string and copied by the backend save parser. Duration is shown separately from the original Timer, which is not presented as a remaining-time estimate. A permanent definition is distinct from an infinite duration.
+The add dialog uses a fixed catalog of 381 addable IDs (1..381), independently of existing character effects. Search by ID or Chinese/English name and configure a signed 32-bit integer Value, Duration in seconds (0..1e12 or Infinity) and 1..64 copies. Timer starts at zero. The backend constructs and validates the four-field condition; Infinity travels as input text and is emitted in the save dialect. Duration is shown separately from the original Timer, which is not presented as a remaining-time estimate. A permanent definition is distinct from an infinite duration.
 
-The per-entry details, batch-selection hints and searchable catalog share the same metadata. The catalog explains definitions; adding still requires a known same-version source sample. Unique/additive flags describe table rules, not a promise that repeated entries stack in-game.
+The per-entry details, batch-selection hints and searchable catalog share the same metadata. The reference includes None (ID 0), while the addition selector excludes None and the enum sentinel. No source sample is required for addition. Character formats 12 and 18 are supported; unknown formats are rejected. Unique/additive flags describe table rules, not a promise that repeated entries stack in-game.

@@ -1,4 +1,4 @@
-﻿param([string]$Version = '3.0.4')
+﻿param([string]$Version = '3.0.5')
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath($PSScriptRoot)
 Set-Location -LiteralPath $root

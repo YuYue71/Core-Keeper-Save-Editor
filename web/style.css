@@ -4,3 +4,5 @@
 .talent-caution{border-color:var(--gold)}.talent-caution h3,.talent-caution .feature-note{color:var(--gold)}
 
 .condition-description{display:block;white-space:pre-line;font-size:12px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}.condition-details{flex-basis:100%;padding:8px 0}.condition-details summary,.condition-catalog>summary{cursor:pointer;color:var(--gold)}.condition-catalog{margin:14px 0}.condition-catalog>input{width:100%;margin:12px 0}.condition-catalog .condition-details{border-bottom:1px solid var(--border)}
+
+#operationFields .operation-wide{grid-column:1/-1}#operationFields .operation-wide select,#operationFields .operation-wide input{width:100%}
