@@ -19,7 +19,7 @@ final class EditOperations {
         Map<String,Object> root=obj(Json.value(Json.parse(text)));Map<String,Object> before=obj(copy(root));
         int version=root.containsKey("version")?integer(root.get("version")):0;String action=str(request,"action");
         if(action.equals("multi")){
-            Object operations=request.get("operations");require(operations instanceof List,"批量操作需提供清單");List<Object> items=arr(operations);require(!items.isEmpty()&&items.size()<=128,"批量操作只接受 1 至 128 筆");String working=text;
+            Object operations=request.get("operations");require(operations instanceof List,"批量操作需提供清單");List<Object> items=arr(operations);boolean petOnly=items.stream().allMatch(item->item instanceof Map&&"pet-talent".equals(obj(item).get("action")));int limit=petOnly?PetCodec.MAX_TALENTS:128;require(!items.isEmpty()&&items.size()<=limit,petOnly?"寵物批量操作只接受 1 至 1024 筆":"批量操作只接受 1 至 128 筆");String working=text;
             for(Object item:items){Map<String,Object> child=new LinkedHashMap<>(obj(item));require(!str(child,"action").equals("multi"),"批量操作不可巢狀");if(!child.containsKey("experimental"))child.put("experimental",flag(request,"experimental"));for(var patch:run(working,child,library,character).entrySet())working=Json.replace(working,patch.getKey(),patch.getValue());}
             Map<String,Object> after=obj(Json.value(Json.parse(working)));Map<String,String> patches=new LinkedHashMap<>();for(String key:before.keySet())if(!same(before.get(key),after.get(key)))patches.put("/"+Json.escapePath(key),Json.saveStringify(after.get(key)));return patches;
         }

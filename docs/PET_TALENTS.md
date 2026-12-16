@@ -1,6 +1,6 @@
 # Pet talents
 
-Pet talent entries store an exact petTalentID asset address and a Points activation value. The editor supports known effect types, 0/1 activation, extra entries and bulk operations. Original slots 1-9 cannot be removed; extra slots can. The editor's conservative limit is 64 entries per pet, not a claimed game engine maximum.
+Pet talent entries store an exact petTalentID asset address and a Points activation value. The editor supports known effect types, 0/1 activation, extra entries and bulk operations. Original slots 1-9 cannot be removed; extra slots can. The editor's experimental limit is 1024 entries per pet, not a claimed game engine maximum.
 
 The 37 built-in identifiers were inspected from Core Keeper 1.3.1. Character version 18 can use this catalog; other versions rely on same-version observed entries. Unknown names retain an explicit fallback instead of an invented meaning.
 
@@ -19,3 +19,7 @@ Strength and condition definitions belong to game assets, not per-entry save val
 ## Bulk editing
 
 Select Bulk edit talent types for an existing pet talent group. Select entries and a known bonus type. Activation is preserved for each entry unless Change activation state is selected. The existing controlled multi operation validates the whole batch before updating the draft; reverting the inventory group restores related session markers as well.
+
+## 1024-entry editor limit
+
+The backend exposes a 1024-entry limit to the interface. Addition and type/activation bulk editing support all 1024 entries in one pet-only transaction; unrelated or mixed batches retain the 128-operation limit. The original first 9 entries remain protected from removal. This change increases the editor limit and is not a claim that all 1024 entries work or stack in the game.

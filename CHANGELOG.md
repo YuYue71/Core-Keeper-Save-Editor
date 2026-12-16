@@ -1,6 +1,10 @@
 # Changelog
 
+
 ## v3.0.5
+
+- Raise the experimental pet talent and pet-only batch limits to 1024; keep unrelated or mixed batches capped at 128.
+- Consolidate local pet-limit iterations into v3.0.5 without creating another release version.
 
 - Replace source-sampled condition addition with a fixed 381-ID selector for character formats 12/18.
 - Add bilingual name/ID search, raw integer values, configurable seconds/Infinity duration, live previews and 1..64 additions.

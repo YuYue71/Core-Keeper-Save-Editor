@@ -28,7 +28,7 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 
 - **角色與世界資訊**: 編輯角色名稱, 古代金幣, 目前生命保存值, 角色模式與世界模式. 最大生命顯示為唯讀的上次保存值.
 - **技能, 天賦與靈魂**: 編輯技能經驗, 天賦節點及靈魂擁有/啟用狀態, 顯示可辨識名稱與天賦剩餘點數估算.
-- **既有物品與寵物**: 修改物品數量, 變體與鎖定, 寵物皮膚及詞條種類/啟用狀態. 寵物詞條可複數新增, 每隻最多 64 筆; 可在進階實驗中直接修改既有物品格的 ID; 不在空格新增物品. 更換 ID 會清除舊名稱與附加資料並將變體歸零, 數量由使用者指定.
+- **既有物品與寵物**: 修改物品數量, 變體與鎖定, 寵物皮膚及詞條種類/啟用狀態. 寵物詞條可複數新增, 每隻最多 1024 筆; 可在進階實驗中直接修改既有物品格的 ID; 不在空格新增物品. 更換 ID 會清除舊名稱與附加資料並將變體歸零, 數量由使用者指定.
 - **狀態效果與批量操作**: 從固定完整目錄依 ID 或名稱搜尋並新增狀態效果, 可設定原始數值、秒數或 Infinity 及 1..64 筆新增數量, 即使角色沒有任何狀態也可使用; 提供新增預覽、逐筆詳情及 382 項效果說明目錄, 顯示對應屬性、數值換算與定義規則; 寵物, 天賦, 靈魂及狀態效果支援目前角色的批量操作. 整批驗證成功才更新草稿.
 - **雙語與變更檢視**: 中英切換會保留目前草稿, 分頁及搜尋, 並保存語言偏好. 自訂名稱, 路徑與原始數值不翻譯.
 - **資料保留與復原**: 未修改欄位保留原始文字及精確數值. 支援修改比對, 群組還原, 匯出副本, 原始檔 SHA-256 衝突檢查及自動備份.
@@ -94,7 +94,7 @@ Parsing and editing take place on your computer. Saves are not uploaded. This un
 
 - **Character and world information**: Edit names, Ancient Coins, saved current health, character mode and world mode. Maximum health is shown as a read-only last-saved value.
 - **Skills, talents and souls**: Edit skill XP, talent nodes and soul ownership/activation, with readable names and estimated talent balances.
-- **Existing items and pets**: Edit item amounts, variations and locks, pet skins and talent types/activation. Add multiple pet talents up to 64 per pet. Advanced editing allows direct ID changes in occupied slots. Changing ID clears the old name and auxiliary data and resets variation; the amount is specified by the user. Empty-slot item creation is unavailable.
+- **Existing items and pets**: Edit item amounts, variations and locks, pet skins and talent types/activation. Add multiple pet talents up to 1024 per pet. Advanced editing allows direct ID changes in occupied slots. Changing ID clears the old name and auxiliary data and resets variation; the amount is specified by the user. Empty-slot item creation is unavailable.
 - **Conditions and bulk operations**: Search and add conditions by ID or name from the complete fixed catalog and configure raw values, seconds/Infinity durations and 1..64 copies, even on a character with no conditions. Addition previews, per-entry details and a 382-entry reference show attributes, value scaling and definition rules. Apply bulk pet, talent, soul and condition edits to the current character. The whole batch must validate before the draft changes.
 - **Bilingual review**: Switching language preserves the draft, tab and search, and saves the preference. Custom names, paths and raw values are not translated.
 - **Preservation and recovery**: Retain unchanged field text and exact numbers. Review differences, revert related groups, export copies and apply with source SHA-256 conflict checks and automatic backups.

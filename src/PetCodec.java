@@ -2,6 +2,7 @@ import java.util.*;
 
 /** Edits only recognized embedded JSON; unknown component strings stay intact. */
 final class PetCodec {
+    static final int MAX_TALENTS=1024;
     record Embedded(Object value,int escaped) {}
     static Embedded decode(String raw){for(int i=0;i<4;i++){try{return new Embedded(Json.value(Json.parse(raw)),i);}catch(IllegalArgumentException e){String next=raw.replace("\\\"","\"");if(next.equals(raw))return null;raw=next;}}return null;}
     static String encode(Object value,int escaped){String raw=Json.saveStringify(value);for(int i=0;i<escaped;i++)raw=raw.replace("\"","\\\"");return raw;}
@@ -52,7 +53,7 @@ final class PetCodec {
         if(mode.equals("remove")){if(index<9||index>=size)throw new IllegalArgumentException("只能移除第 10 筆起的額外詞條");entries.remove(index);}
         else{
             if(!mode.equals("add")&&!mode.equals("edit"))throw new IllegalArgumentException("不支援的詞條操作");
-            if(mode.equals("add")&&size>=64)throw new IllegalArgumentException("本工具每隻寵物最多編輯 64 筆詞條");
+            if(mode.equals("add")&&size>=MAX_TALENTS)throw new IllegalArgumentException("本工具每隻寵物最多編輯 1024 筆詞條");
             if(mode.equals("edit")&&(index<0||index>=size))throw new IllegalArgumentException("詞條位置錯誤");
             Embedded inner=decode(array.array().get(mode.equals("add")?0:index).string());String value=Json.saveStringify(inner.value);
             value=Json.replace(value,"/petTalentID",talentId(id));value=Json.replace(value,"/Points",Integer.toString(points));String encoded=encode(Json.value(Json.parse(value)),inner.escaped);

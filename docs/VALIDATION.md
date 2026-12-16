@@ -49,3 +49,25 @@ The public repository contains application source, build/package scripts, legal 
 - 22 UI checks execute the dialog builder and cover a sample-free catalog, all sorted IDs, Chinese/English/ID searches, no matches, live scaling/duration previews, 1..64 copy payloads and retained drafts. 34 existing frontend checks passed as well, for 137 total checks. All four scripts parse and Java/native packaging succeeds.
 - Desktop Chrome loaded the empty-character copy, opened the 381-entry selector, searched Giant Mushroom, set Value=50/Duration=Infinity/count=2 and visibly added two ID-199 entries. ID-5 search previewed Value=250 as 25.0 health/second and Duration=12.5. English UI accepted Chinese search text, no JavaScript errors were reported, and the service exited normally. Both original and isolated source files were hash/byte checked unchanged.
 - Verification artifacts remain outside the delivered project; no real save was applied and no game-effect simulation is claimed.
+
+## v3.0.5 pet-limit iteration: 255 entries (earlier local build)
+
+- 45 native HTTP checks: add 246 talents to a 9-entry synthetic pet in one transaction, expose all 255 entries, reject the 256th and reject a 247-add overshoot atomically, edit all 255 types/activation values, preserve the first 9 removal restriction, remove/re-add the last entry, retain auxiliary index/unknown metadata/locks/unrelated fields, export and reopen 255 entries, restore the full inventory group and original session marker. Non-pet and mixed batches over 128 remain rejected. The 246-add request took 0.875 seconds in this isolated run.
+- 15 UI checks: remaining capacity, last free slot, disabled addition at 255, type/activation batches of all 255 entries, mixed/generic bounds and Chinese/English labels.
+- 22 fixed-condition selector checks passed as regression coverage, for 82 checks total. Java compilation and native packaging passed; no new test files were delivered in the project.
+- Only synthetic saves in copied native images were written. This verifies editor serialization and transaction behavior up to 255, not in-game acceptance, persistence or stacking of all 255 talents.
+
+## v3.0.5 pet-limit iteration: 512 entries
+
+The pet-limit iterations are consolidated under v3.0.5. The previous 255-entry limit was reported to work in-game; the 512-entry limit remains an editor-side verified experiment pending game testing.
+
+- 45 native HTTP checks: add 503 entries to a 9-entry synthetic pet in one transaction, expose all 512, reject the 513th, reject a 504-add overshoot atomically, edit all 512 types/activation values, preserve original-slot removal protection, remove/re-add the last entry, preserve auxiliary index/unknown fields/locks, export and reopen all 512, restore the original inventory/session group, and keep unrelated/mixed requests over 128 rejected. The 503-add request took 3.125 seconds in this run.
+- 15 pet UI checks passed for capacity, addition limits, all-512 batches and bilingual messages. 22 fixed-condition UI checks passed, for 82 checks total. Synthetic source bytes were unchanged and native startup/shutdown succeeded.
+- Same-version packaging was built in a clean isolated source copy. The previous local v3.0.5 directory was retained under private-data/previous-builds before replacement; settings/backups/exports were copied and hash-checked separately, after creating clean distribution archives.
+
+## v3.0.5 pet-limit iteration: 1024 entries
+
+- The user reported the previous 512-entry version works in-game. This iteration raises the editor limit to 1024; in-game testing of 1024 remains pending.
+- 45 native HTTP checks passed: add 1015 to an initial 9 entries (10.969 seconds), edit all 1024, reject entry 1025 and an overshooting 1016-add transaction atomically, protect original slots, remove/re-add the last entry, preserve metadata/locks/unknown fields, export/reopen and restore the original group. Other/mixed batches remain capped at 128. Only isolated synthetic saves were written.
+- 15 pet UI and 22 fixed-condition selector checks passed, for 82 checks total. Native startup/shutdown and non-ASCII paths with spaces passed.
+- Distribution is a clean same-version v3.0.5 rebuild. Existing private settings, backups and exports are retained separately from public archives.

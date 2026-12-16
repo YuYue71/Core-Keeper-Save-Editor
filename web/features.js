@@ -126,6 +126,7 @@ function renderCharacterAdvanced(){
 }
 
 function renderPetTalents(section,pet){
+  const limit=featureState.data.petTalentLimit??1024;
   const options=featureState.data.petTalentOptions||[];
   for(const group of pet.talents||[]){
     const total=group.entries.length,active=group.entries.filter(e=>e.points>0).length;
@@ -136,8 +137,8 @@ function renderPetTalents(section,pet){
       operation(entry?tr('修改寵物詞條 #')+(entry.index+1):tr('新增寵物額外詞條'),tr('選擇遊戲已有的增益種類. 部分種類只對特定寵物有效; 重複詞條是否疊加依遊戲規則.'),[
         {key:'id',label:tr('增益種類'),type:'select',options:choices,value:entry?.id??choices[0]?.value??''},
         {key:'active',label:tr('啟用詞條'),type:'boolean',value:entry?entry.points>0:true},
-        ...(!entry?[{key:'count',label:tr('新增筆數'),type:'number',min:1,max:64-total,value:'1'}]:[])
-      ],v=>{const op={action:'pet-talent',slot:pet.slot,key:group.key,mode:entry?'edit':'add',index:entry?.index??0,id:v.id,points:v.active?1:0};return entry?commitOperation(op):commitMany(Array.from({length:boundedCount(v.count,64-total)},()=>({...op})));});
+        ...(!entry?[{key:'count',label:tr('新增筆數'),type:'number',min:1,max:limit-total,value:'1'}]:[])
+      ],v=>{const op={action:'pet-talent',slot:pet.slot,key:group.key,mode:entry?'edit':'add',index:entry?.index??0,id:v.id,points:v.active?1:0};return entry?commitOperation(op):commitMany(Array.from({length:boundedCount(v.count,limit-total)},()=>({...op})));});
     };
     for(const entry of group.entries){const row=element('div',undefined,'feature-row');const option=options.find(o=>o.id===entry.id),label=element('div','#'+(entry.index+1)+' / '+(option?petName(option):tr('未識別詞條')));label.append(element('small',entry.index>=9?tr('額外詞條'):tr('原有天賦格')));row.append(label,element('span',entry.points>0?tr('已啟用'):tr('未啟用')),actionButton(tr('修改詞條'),async()=>showEdit(entry)));
       if(entry.index>=9)row.append(actionButton(tr('移除額外詞條'),async()=>{if(await confirmAction(tr('移除此額外詞條?'),tr('將移除第 ')+(entry.index+1)+tr(' 筆詞條. 可在修改清單還原草稿.'),tr('移除詞條')))await commitOperation({action:'pet-talent',slot:pet.slot,key:group.key,mode:'remove',index:entry.index});}));section.append(row);
@@ -151,7 +152,7 @@ function renderPetTalents(section,pet){
     ],v=>commitMany(petTalentBulkOperations(pet.slot,group,v))));
     bulkEdit.disabled=!options.length||!group.entries.length;section.append(bulkEdit);
     section.append(actionButton(tr('批量切換詞條'),async()=>operation(tr('批量切換詞條'),tr('只更改勾選詞條的啟用狀態, 種類維持原樣.'),[{key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},...group.entries.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))],v=>commitMany(group.entries.filter(e=>v['select'+e.index]).map(e=>({action:'pet-talent',slot:pet.slot,key:group.key,mode:'edit',index:e.index,id:e.id,points:v.active?1:0}))))));
-    const add=actionButton(tr('新增額外詞條'),async()=>showEdit(null));add.disabled=total>=64||!options.length;section.append(add,element('small',tr('本工具每隻寵物最多編輯 64 筆詞條.')));
+    const add=actionButton(tr('新增額外詞條'),async()=>showEdit(null));add.disabled=total>=limit||!options.length;section.append(add,element('small',tr('本工具每隻寵物最多編輯 ')+limit+tr(' 筆詞條.')));
   }
 }
 
@@ -167,7 +168,7 @@ function renderWorldAdvanced(){
 }
 
 function boundedCount(raw,max){const n=Number(raw);if(!Number.isInteger(n)||n<1||n>max)throw Error(tr('數量超出可用範圍'));return n;}
-async function commitMany(operations){if(!operations.length)throw Error(tr('請至少勾選一個項目'));if(operations.length>128)throw Error(tr('每次批量操作最多 128 筆'));return commitOperation({action:'multi',operations});}
+async function commitMany(operations){if(!operations.length)throw Error(tr('請至少勾選一個項目'));const petOnly=operations.every(op=>op.action==='pet-talent'),limit=petOnly?1024:128;if(operations.length>limit)throw Error(tr(petOnly?'每次寵物批量操作最多 1024 筆':'每次批量操作最多 128 筆'));return commitOperation({action:'multi',operations});}
 
 function conditionFieldName(key){return {Value:tr('效果數值'),Duration:tr('持續時間'),Timer:tr('計時值')}[key]||key;}
 function petTalentBulkOperations(slot,group,values){

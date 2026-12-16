@@ -51,3 +51,7 @@ Selected condition-table metadata and descriptions live alongside GAME_NAMES in 
 ConditionCatalog owns the inspected contiguous ID range 1..381 and supported save-format versions 12/18. SaveService.options exposes conditionCatalogIds independently of ReferenceLibrary samples. The condition/add operation constructs Id, signed-int Value, nonnegative finite-or-Infinity Duration and Timer=0. The existing multi transaction applies 1..64 UI copies atomically and leaves unrelated roots unchanged.
 
 The generic operation dialog supports searchable select fields. Filtering compares both localized names and the ID, prioritizes exact numeric matches, preserves a selection only while it remains available and refreshes the description from all current input values. The editor does not derive the selector from the active or other characters.
+
+## Pet talent and batch bounds
+
+PetCodec.MAX_TALENTS is 1024 and is exposed by SaveService.options as petTalentLimit for the UI. Only multi requests whose children are all pet-talent operations can contain up to 1024 operations. Other or mixed batches retain the 128-operation limit, and nested batches remain forbidden. Both paths validate the complete working draft before committing any changes.

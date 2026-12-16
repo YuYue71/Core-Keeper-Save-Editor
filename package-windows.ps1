@@ -4,7 +4,7 @@ $root = [IO.Path]::GetFullPath($PSScriptRoot)
 Set-Location -LiteralPath $root
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Version must be numeric x.y.z' }
 $release = Join-Path $root ('Releases\v' + $Version)
-if (Test-Path -LiteralPath $release) { throw 'Release already exists. Preserve it or use a new version.' }
+if (Test-Path -LiteralPath $release) { throw 'Release already exists. Build in a clean copy, verify it, and explicitly replace the existing local release.' }
 & (Join-Path $root 'build.ps1')
 $stage = Join-Path $root ('build\publication-' + [Guid]::NewGuid().ToString('N'))
 $inputRoot = Join-Path $stage 'input'
