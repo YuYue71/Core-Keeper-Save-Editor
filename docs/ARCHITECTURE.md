@@ -52,6 +52,20 @@ ConditionCatalog owns the inspected contiguous ID range 1..381 and supported sav
 
 The generic operation dialog supports searchable select fields. Filtering compares both localized names and the ID, prioritizes exact numeric matches, preserves a selection only while it remains available and refreshes the description from all current input values. The editor does not derive the selector from the active or other characters.
 
+## Pet talent cleanup
+
+pet-talent modes remove-many and clear are single atomic operations. PetCodec validates the whole original index set before descending removal; original slots 1-9 remain protected. The original encoded strings of surviving entries are retained. UI deletion selections use a pet/group/revision scope to prevent stale-index reuse.
+
 ## Pet talent and batch bounds
 
 PetCodec.MAX_TALENTS is 1024 and is exposed by SaveService.options as petTalentLimit for the UI. Only multi requests whose children are all pet-talent operations can contain up to 1024 operations. Other or mixed batches retain the 128-operation limit, and nested batches remain forbidden. Both paths validate the complete working draft before committing any changes.
+
+## Shared bulk range selection (v3.0.6)
+
+Checkbox fields opt into the common selector with integer rangeValue and a rangeLabel. Values follow visible IDs/indices: skill/tree/soul/record IDs, zero-based condition indices, and one-based pet talent slots. Range endpoints are inclusive; sparse IDs select only existing options. Replace/add/remove range and select-all/none update only target checkboxes, leaving value-setting flags unchanged. Validation fails before selection changes. Bulk draft selection keys include revision, and pet edit/activation additionally include slot/group identity. Existing operation caps and atomic requests remain unchanged.
+
+skill-all accepts an optional ids list. The server validates the entire nonempty, unique, existing-ID subset (up to 128) before setting XP. Omitting ids retains legacy all-existing-skills behavior. No sample is required for existing IDs, and this path never creates skills.
+
+## Operation dialog layout
+
+The shared dialog separates range controls, settings and selectable targets. Boolean labels place the input before a wrapping caption. Target lists have their own bounded scroll region; the dialog body scrolls while its header and action row stay outside the scroll region. Two-column settings/targets collapse to one column on narrow viewports. Selection values and API payloads are unchanged by layout.

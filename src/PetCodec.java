@@ -46,6 +46,20 @@ final class PetCodec {
         for(String key:List.of("m_low","m_high")){Json.Node value=n.get(key);if(value==null||!(value.value instanceof java.math.BigDecimal number))throw new IllegalArgumentException("詞條識別碼格式錯誤");try{number.longValueExact();}catch(ArithmeticException e){throw new IllegalArgumentException("詞條識別碼必須為 64 位元整數");}}
         Map<String,Object> id=new LinkedHashMap<>();id.put("m_low",n.get("m_low").value);id.put("m_high",n.get("m_high").value);return Json.saveStringify(id);
     }
+    static String removeTalents(String auxRaw,String key,List<Integer> indices,boolean clear){
+        Map<String,Object> group=talents(auxRaw).stream().map(EditOperations::obj).filter(g->g.get("key").equals(key)).findFirst().orElseThrow(()->new IllegalArgumentException("找不到寵物詞條清單"));
+        int size=((List<?>)group.get("entries")).size();Set<Integer> selected=new TreeSet<>(Comparator.reverseOrder());
+        if(clear){for(int i=9;i<size;i++)selected.add(i);}
+        else{
+            if(indices.isEmpty()||indices.size()>MAX_TALENTS)throw new IllegalArgumentException("請選擇 1 至 1024 筆額外詞條");
+            for(int index:indices){if(index<9||index>=size)throw new IllegalArgumentException("只能移除第 10 筆起的額外詞條");if(!selected.add(index))throw new IllegalArgumentException("刪除清單不可包含重複格號");}
+        }
+        Embedded outer=decode(Json.parse(auxRaw).get("data").string());String text=Json.saveStringify(outer.value);Json.Node array=Json.nodes(Json.parse(text)).get(key);
+        List<Object> entries=new ArrayList<>(array.array().stream().map(Json::value).toList());
+        // Validate all original indices before removing from highest to lowest.
+        for(int index:selected)entries.remove(index);
+        text=Json.replace(text,key,Json.saveStringify(entries));return Json.replace(auxRaw,"/data",Json.quote(encode(Json.value(Json.parse(text)),outer.escaped)));
+    }
     static String patchTalent(String auxRaw,String key,String mode,int index,String id,int points){
         Map<String,Object> group=talents(auxRaw).stream().map(EditOperations::obj).filter(g->g.get("key").equals(key)).findFirst().orElseThrow(()->new IllegalArgumentException("找不到寵物詞條清單"));
         int size=((List<?>)group.get("entries")).size();if(points<0||points>1)throw new IllegalArgumentException("詞條啟用值必須為 0 或 1");

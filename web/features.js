@@ -8,10 +8,12 @@ function smallJson(field,fallback=[]){try{return JSON.parse(rootRaw(field));}cat
 function samples(kind,compatible=true){return featureState.data.samples.filter(s=>s.kind===kind&&(!compatible||s.version===state.doc.version));}
 function actionButton(text,handler,primary=false){const b=element('button',text,primary?'primary':'');b.type='button';b.onclick=()=>run(handler);return b;}
 function card(title,note){const section=element('section',undefined,'feature-card');section.append(element('h3',title));if(note)section.append(element('p',note,'feature-note'));$('featurePanel').append(section);return section;}
-function operation(title,note,fields,submit,submitText=tr('更新草稿')){
-  const key=state.doc.id+'|'+title,draft=featureState.dialogDrafts.get(key)||{},box=$('operationFields'),inputs={},descriptions=[],searches=[];box.replaceChildren();
+function operation(title,note,fields,submit,submitText=tr('更新草稿'),draftScope=title){
+  const key=state.doc.id+'|'+draftScope+(fields.some(f=>Number.isInteger(f.rangeValue))?'|'+state.doc.revision:''),draft=featureState.dialogDrafts.get(key)||{},box=$('operationFields'),inputs={},descriptions=[],searches=[];box.replaceChildren();
+  const settings=element('div',undefined,'operation-settings'),selection=element('div',undefined,'operation-selection');settings.setAttribute('role','group');settings.setAttribute('aria-label',tr('操作設定'));
   for(const field of fields){
-    const label=element('label',trMessage(field.label));let input;
+    const target=field.type==='boolean'&&(Number.isInteger(field.rangeValue)||field.key.startsWith('select'));
+    const label=element('label',undefined,field.type==='boolean'?'operation-check':'operation-field'),caption=element('span',trMessage(field.label));let input;
     if(field.type==='select'){input=element('select');for(const option of field.options){const node=element('option',option.label);node.value=option.value;node.disabled=!!option.disabled;input.append(node);}}
     else if(field.type==='raw'){input=element('textarea');input.rows=field.rows||6;input.spellcheck=false;}
     else{input=element('input');input.type=field.type==='boolean'?'checkbox':field.type==='number'?'number':'text';if(field.min!==undefined)input.min=field.min;if(field.max!==undefined)input.max=field.max;if(field.type==='number')input.step=field.step||'1';}
@@ -19,11 +21,14 @@ function operation(title,note,fields,submit,submitText=tr('更新草稿')){
     if(field.type==='boolean')input.checked=draft[field.key]??field.value??false;
     else input.value=draft[field.key]??field.value??(field.type==='select'?field.options.find(o=>!o.disabled)?.value:'')??'';
     if(field.type==='select'&&!field.options.some(o=>String(o.value)===input.value&&!o.disabled))input.value=field.options.find(o=>!o.disabled)?.value??'';
-    if(field.searchable){label.className='operation-wide';const searchLabel=element('label',field.searchLabel,'operation-wide'),search=element('input'),status=element('small',undefined,'feature-note');search.type='search';search.setAttribute('aria-label',field.searchLabel);search.placeholder=field.searchLabel;search.id='op-'+field.key+'-search';searchLabel.append(search,status);box.append(searchLabel);searches.push({field,input,search,status});}
-    label.append(input);if(field.describe){const node=element('small',undefined,'condition-description');label.append(node);descriptions.push({field,input,node});}if(field.hint)label.append(element('small',trMessage(field.hint)));box.append(label);inputs[field.key]=input;
+    if(field.searchable){label.className+=' operation-wide';const searchLabel=element('label',field.searchLabel,'operation-wide'),search=element('input'),status=element('small',undefined,'feature-note');search.type='search';search.setAttribute('aria-label',field.searchLabel);search.placeholder=field.searchLabel;search.id='op-'+field.key+'-search';searchLabel.append(search,status);settings.append(searchLabel);searches.push({field,input,search,status});}
+    if(field.type==='boolean')label.append(input,caption);else label.append(caption,input);if(field.describe){const node=element('small',undefined,'condition-description');label.append(node);descriptions.push({field,input,node});}if(field.hint)label.append(element('small',trMessage(field.hint)));(target?selection:settings).append(label);inputs[field.key]=input;
   }
+  if(settings.children.length)box.append(settings);
+  if(selection.children.length){const group=element('fieldset',undefined,'operation-selection-group');group.append(element('legend',tr('選擇項目')),selection);box.append(group);}
   const values=()=>Object.fromEntries(fields.map(f=>[f.key,f.type==='boolean'?inputs[f.key].checked:inputs[f.key].value]));
-  const refresh=()=>{const current=values();for(const d of descriptions)d.node.textContent=d.field.describe(d.input.value,current);};
+  let selectionStatus;const refresh=()=>{const current=values();for(const d of descriptions)d.node.textContent=d.field.describe(d.input.value,current);if(selectionStatus)selectionStatus();};
+  selectionStatus=renderBatchRange(box,fields,inputs,refresh);
   for(const input of Object.values(inputs)){input.oninput=refresh;input.onchange=refresh;}
   for(const {field,input,search,status} of searches){
     const filter=()=>{const query=search.value.trim().toLowerCase(),previous=input.value,options=field.options.filter(o=>(o.searchText||o.label).toLowerCase().includes(query));
@@ -35,6 +40,26 @@ function operation(title,note,fields,submit,submitText=tr('更新草稿')){
   refresh();$('operationTitle').textContent=title;$('operationNote').textContent=trMessage(note);$('operationError').textContent='';$('operationForm').querySelector('[type=submit]').textContent=submitText;
   const close=()=>{featureState.dialogDrafts.set(key,values());$('operationDialog').close();};$('operationClose').onclick=close;$('operationCancel').onclick=close;$('operationDialog').oncancel=e=>{e.preventDefault();close();};
   $('operationForm').onsubmit=e=>{e.preventDefault();run(async()=>{try{await submit(values());featureState.dialogDrafts.delete(key);$('operationDialog').close();}catch(error){$('operationError').textContent=error.message;}});};$('operationDialog').showModal();(searches[0]?.search||inputs[fields[0]?.key])?.focus();
+}
+function batchRangeFields(fields,from,to){
+  const selectable=fields.filter(f=>Number.isInteger(f.rangeValue));
+  const first=Number(from),last=Number(to),min=Math.min(...selectable.map(f=>f.rangeValue)),max=Math.max(...selectable.map(f=>f.rangeValue));
+  if(!selectable.length||String(from).trim()===''||String(to).trim()===''||!Number.isInteger(first)||!Number.isInteger(last)||first>last||first<min||last>max)throw Error(tr('範圍需為畫面顯示的整數, 起始值不可大於結束值或超出可選範圍'));
+  const selected=selectable.filter(f=>f.rangeValue>=first&&f.rangeValue<=last);
+  if(!selected.length)throw Error(tr('範圍內沒有可選項目'));
+  return selected;
+}
+function renderBatchRange(box,fields,inputs,refresh){
+  const selectable=fields.filter(f=>Number.isInteger(f.rangeValue));if(!selectable.length)return;
+  const panel=element('fieldset',undefined,'batch-range'),legend=element('legend',tr('範圍選擇')+' / '+(selectable[0].rangeLabel||tr('顯示序號')));
+  const controls=element('div',undefined,'batch-range-controls'),min=Math.min(...selectable.map(f=>f.rangeValue)),max=Math.max(...selectable.map(f=>f.rangeValue));
+  const make=(text,value)=>{const label=element('label',text),input=element('input');input.type='number';input.min=min;input.max=max;input.step='1';input.value=String(value);input.setAttribute('aria-label',text);label.append(input);controls.append(label);return input;};
+  const from=make(tr('起始值'),min),to=make(tr('結束值'),max),actions=element('div',undefined,'batch-range-actions'),status=element('small'),error=element('small',undefined,'error');error.setAttribute('role','alert');status.setAttribute('aria-live','polite');
+  const update=()=>{status.textContent=tr('已選取 ')+selectable.filter(f=>inputs[f.key].checked).length+' / '+selectable.length;};
+  const apply=mode=>{try{const selected=new Set(batchRangeFields(selectable,from.value,to.value).map(f=>f.key));for(const f of selectable){if(mode==='only')inputs[f.key].checked=selected.has(f.key);else if(selected.has(f.key))inputs[f.key].checked=mode==='add';}error.textContent='';refresh();}catch(e){error.textContent=e.message;}};
+  for(const [label,mode]of [[tr('只選此範圍'),'only'],[tr('加入此範圍'),'add'],[tr('取消此範圍'),'remove']])actions.append(actionButton(label,()=>apply(mode)));
+  for(const [label,checked]of [[tr('全選'),true],[tr('全不選'),false]])actions.append(actionButton(label,()=>{for(const f of selectable)inputs[f.key].checked=checked;error.textContent='';refresh();}));
+  panel.append(legend,element('small',tr('依下方顯示的 ID 或序號選取, 包含起始與結束值. 只會選取清單內已有的項目.')),controls,actions,status,error);box.prepend(panel);update();return update;
 }
 async function commitOperation(op){state.doc=await api('operate',{revision:state.doc.revision,operation:{...op,experimental:expEnabled()}});featureState.key=null;draw();notice(tr('草稿已更新. 可在修改清單檢查或還原.'));}
 async function editScalar(path,raw){state.doc=await api('edit',{revision:state.doc.revision,edits:[{path,raw}],experimental:expEnabled()});featureState.key=null;draw();notice(tr('草稿已更新.'));}
@@ -49,15 +74,15 @@ function paintFeature(){if(!['skills','inventory','souls','advanced'].includes(s
 $('experimental').onchange=()=>{if(['advanced'].includes(state.tab)&&featureState.data)paintFeature();};
 function renderSkills(){
   const section=card(tr('技能經驗'),tr('調整技能經驗. 等級由遊戲依經驗值計算.'));
-  section.append(actionButton(tr('批次設定既有技能經驗'),async()=>operation(tr('批次技能經驗'),tr('只調整目前已存在的技能. 0 可用來重設經驗.'),[{key:'value',label:tr('經驗'),type:'number',value:'0',min:0,max:2147483647}],v=>commitOperation({action:'skill-all',value:v.value}))));
-  const current=smallJson('skills'),ids=[...new Set(samples('skill',false).map(s=>JSON.parse(s.raw).skillID))].sort((a,b)=>a-b);
+  const current=smallJson('skills').slice().sort((a,b)=>a.skillID-b.skillID),ids=[...new Set(samples('skill',false).map(s=>JSON.parse(s.raw).skillID))].sort((a,b)=>a-b);
+  const batchSkills=actionButton(tr('批次設定既有技能經驗'),async()=>operation(tr('批次技能經驗'),tr('只調整目前已存在的技能. 0 可用來重設經驗.'),[{key:'value',label:tr('經驗'),type:'number',value:'0',min:0,max:2147483647},...current.map(s=>({key:'select'+s.skillID,label:'ID '+s.skillID+' / '+gameName('skills',s.skillID),type:'boolean',value:true,rangeValue:s.skillID,rangeLabel:tr('技能 ID')}))],v=>{const selected=current.filter(s=>v['select'+s.skillID]).map(s=>s.skillID);if(!selected.length)throw Error(tr('請至少勾選一個項目'));return commitOperation({action:'skill-all',value:v.value,ids:selected});}));batchSkills.disabled=!current.length;section.append(batchSkills);
   for(const id of ids){const template=samples('skill').find(s=>JSON.parse(s.raw).skillID===id),entry=current.find(s=>s.skillID===id);const row=element('div',undefined,'feature-row');row.append(element('div','ID '+id+' / '+gameName('skills',id)),element('code',entry?tr('經驗 ')+entry.value:tr('尚未加入')));const button=actionButton(entry?tr('修改'):tr('新增'),async()=>operation('ID '+id+' / '+gameName('skills',id),tr('來源: ')+template.source+' / v'+template.version,[{key:'value',label:tr('經驗'),type:'number',value:String(entry?.value??0),min:0,max:2147483647}],v=>commitOperation({action:'skill',id,value:v.value})));button.disabled=!template;row.append(button);if(!template)row.append(element('small',tr('此版本無來源模板')));section.append(row);}
   const balances=featureState.data.talentBalances||[];
   const caution=card(tr('天賦配點注意事項'),tr('已分配點數超過技能可用點數時, 遊戲可能在開啟該天賦頁後重設配點. 若要避免重設, 請讓剩餘點數至少為 0. 修改器可儲存超額配點, 但無法阻止遊戲重設.'));caution.classList.add('talent-caution');
   const talents=card(tr('天賦樹'),tr('調整各節點的配點. 可用點數依技能經驗估算, 滿級每棵樹最多 25 點. 超額配點不會自動扣除.'));
   const currentTalents=smallJson('skillTalentTreeDatas');const defs=featureState.data.talents.length?featureState.data.talents:samples('talent').map(t=>{const raw=JSON.parse(t.raw);return {id:raw.skillTreeID,name:'ID '+raw.skillTreeID,nodes:raw.points.map((_,i)=>tr('節點 ')+i)};});
   if(!featureState.data.talents.length)talents.append(element('p',tr('未找到本機遊戲的天賦定義. 目前僅顯示同版本存檔中已知的節點, 可能不完整.')));
-  talents.append(actionButton(tr('批量設定天賦配點'),async()=>operation(tr('批量設定天賦配點'),tr('將勾選天賦樹的所有節點設為指定點數. 超額配點可能被遊戲重設.'),[{key:'points',label:tr('每個節點的點數'),type:'number',min:0,max:5,value:'0'},...defs.map(d=>({key:'select'+d.id,label:'ID '+d.id+' / '+gameName('skills',d.id,d.name),type:'boolean',value:false}))],v=>commitMany(defs.filter(d=>v['select'+d.id]).map(d=>({action:'talent',id:d.id,raw:JSON.stringify(d.nodes.map(()=>Number(v.points)))}))))));
+  talents.append(actionButton(tr('批量設定天賦配點'),async()=>operation(tr('批量設定天賦配點'),tr('將勾選天賦樹的所有節點設為指定點數. 超額配點可能被遊戲重設.'),[{key:'points',label:tr('每個節點的點數'),type:'number',min:0,max:5,value:'0'},...defs.map(d=>({key:'select'+d.id,rangeValue:d.id,rangeLabel:tr('天賦樹 ID'),label:'ID '+d.id+' / '+gameName('skills',d.id,d.name),type:'boolean',value:false}))],v=>commitMany(defs.filter(d=>v['select'+d.id]).map(d=>({action:'talent',id:d.id,raw:JSON.stringify(d.nodes.map(()=>Number(v.points)))}))))));
   const seen=new Set();for(const def of defs){const id=def.id;if(seen.has(id))continue;seen.add(id);const max=def.nodes.length,entry=currentTalents.find(t=>t.skillTreeID===id),balance=balances.find(b=>b.id===id);const row=element('div',undefined,'feature-row');const label=element('div','ID '+id+' / '+gameName('skills',id,def.name));if(balance)label.append(element('small',tr('已配 ')+balance.spent+tr(' / 估算可用 ')+balance.budget+tr(' / 剩餘 ')+balance.remaining+(balance.remaining<0?tr(' (超額配點, 有重設風險)'):'')));row.append(label,element('code',entry?entry.points.join(' / '):tr('尚未加入')));
     row.append(actionButton(entry?tr('配點'):tr('新增天賦樹'),async()=>operation(tr('天賦樹 ')+gameName('skills',id,def.name),tr('共 ')+max+tr(' 個節點. 若剩餘點數為負數, 遊戲可能在開啟天賦頁後重設此樹.'),def.nodes.map((name,i)=>({key:'p'+i,label:'['+i+'] '+gameName('talents',name,name),type:'number',value:String(entry?.points[i]??0),min:0,max:5})),v=>commitOperation({action:'talent',id,raw:JSON.stringify(Array.from({length:max},(_,i)=>Number(v['p'+i])))}))));talents.append(row);
   }
@@ -81,11 +106,11 @@ function renderSlots(){
 
 function renderSouls(){
   const section=card(tr('靈魂能力'),tr('候選來自同版本存檔, 尚未取得的也可加入. 移除會同步移除停用狀態, 解鎖旗標依擁有清單更新.'));const owned=smallJson('collectedSouls'),disabled=smallJson('disabledSoulPowers');
-  section.append(actionButton(tr('批量設定靈魂'),async()=>operation(tr('批量設定靈魂'),tr('只套用到勾選的靈魂.'),[{key:'mode',label:tr('操作'),type:'select',value:'enable',options:[{value:'enable',label:tr('擁有並啟用')},{value:'disable',label:tr('擁有但停用')},{value:'remove',label:tr('移除')}]},...featureState.data.souls.map(id=>({key:'select'+id,label:'ID '+id+' / '+gameName('souls',id),type:'boolean',value:false}))],v=>commitMany(featureState.data.souls.filter(id=>v['select'+id]).map(id=>({action:'soul',id,owned:v.mode!=='remove',enabled:v.mode==='enable'}))))));
+  section.append(actionButton(tr('批量設定靈魂'),async()=>operation(tr('批量設定靈魂'),tr('只套用到勾選的靈魂.'),[{key:'mode',label:tr('操作'),type:'select',value:'enable',options:[{value:'enable',label:tr('擁有並啟用')},{value:'disable',label:tr('擁有但停用')},{value:'remove',label:tr('移除')}]},...featureState.data.souls.map(id=>({key:'select'+id,rangeValue:id,rangeLabel:tr('靈魂 ID'),label:'ID '+id+' / '+gameName('souls',id),type:'boolean',value:false}))],v=>commitMany(featureState.data.souls.filter(id=>v['select'+id]).map(id=>({action:'soul',id,owned:v.mode!=='remove',enabled:v.mode==='enable'}))))));
   for(const id of featureState.data.souls){const row=element('div',undefined,'feature-row');row.append(element('div','ID '+id+' / '+gameName('souls',id)),element('span',owned.includes(id)?disabled.includes(id)?tr('已擁有 / 停用'):tr('已擁有 / 啟用'):tr('尚未擁有')));row.append(actionButton(owned.includes(id)?tr('移除'):tr('加入'),async()=>commitOperation({action:'soul',id,owned:!owned.includes(id),enabled:true})));if(owned.includes(id))row.append(actionButton(disabled.includes(id)?tr('啟用'):tr('停用'),async()=>commitOperation({action:'soul',id,owned:true,enabled:disabled.includes(id)})));section.append(row);}
   if(!featureState.data.souls.length)section.append(element('p',tr('此版本沒有已見靈魂來源.')));
   const records=card(tr('教學與發現紀錄'),tr('勾選角色的教學與發現紀錄. 此紀錄與成就及地圖探索分開保存.'));
-  for(const [field,label,ids]of [['completedTutorials',tr('教學完成紀錄'),featureState.data.tutorials],['discoveredBiomes',tr('已發現生態域'),featureState.data.biomes]]){const row=element('div',undefined,'feature-row');row.append(element('div',label),element('span',smallJson(field).length+tr(' 筆')));row.append(actionButton(tr('編輯紀錄'),async()=>operation(label,tr('勾選要保留的已知紀錄 ID.'),ids.map(id=>({key:String(id),label:'ID '+id,type:'boolean',value:smallJson(field).includes(id)})),v=>commitOperation({action:'record',field,raw:JSON.stringify(ids.filter(id=>v[String(id)]))}))));records.append(row);}
+  for(const [field,label,ids]of [['completedTutorials',tr('教學完成紀錄'),featureState.data.tutorials],['discoveredBiomes',tr('已發現生態域'),featureState.data.biomes]]){const row=element('div',undefined,'feature-row');row.append(element('div',label),element('span',smallJson(field).length+tr(' 筆')));row.append(actionButton(tr('編輯紀錄'),async()=>operation(label,tr('勾選要保留的已知紀錄 ID.'),ids.map(id=>({key:String(id),rangeValue:id,rangeLabel:'ID',label:'ID '+id,type:'boolean',value:smallJson(field).includes(id)})),v=>commitOperation({action:'record',field,raw:JSON.stringify(ids.filter(id=>v[String(id)]))}))));records.append(row);}
   records.append(actionButton(tr('編輯已發現物件清單'),async()=>operation(tr('已發現物件'),tr('實驗原始 JSON 清單. 不會生成任何背包物品.'),[{key:'raw',label:tr('已發現物件 JSON'),type:'raw',value:rootRaw('discoveredObjects2')||'[]',rows:12}],v=>commitOperation({action:'advanced-root',field:'discoveredObjects2',raw:v.raw}))));
   const outro=rowAt('/hasPlayedOutro');if(outro)records.append(actionButton(tr('編輯結局播放旗標'),async()=>openEdit(outro)));
 }
@@ -117,7 +142,7 @@ function renderCharacterAdvanced(){
     {key:'setValue',label:tr('修改效果數值'),type:'boolean',value:false},{key:'Value',label:tr('效果數值'),type:'text',value:'0'},
     {key:'setDuration',label:tr('修改持續時間'),type:'boolean',value:false},{key:'Duration',label:tr('持續時間'),type:'text',value:'Infinity'},
     {key:'setTimer',label:tr('修改計時值'),type:'boolean',value:false},{key:'Timer',label:tr('計時值'),type:'text',value:'0'},
-    ...conditionRows.map(r=>({key:'select'+r.path.split('/')[2],label:'#'+r.path.split('/')[2]+' / '+gameName('conditions',r.raw),hint:conditionDetailText(r.raw,{Value:rowAt(r.path.replace('/Id','/Value'))?.raw,Duration:rowAt(r.path.replace('/Id','/Duration'))?.raw,Timer:rowAt(r.path.replace('/Id','/Timer'))?.raw}),type:'boolean',value:false}))
+    ...conditionRows.map(r=>({key:'select'+r.path.split('/')[2],rangeValue:Number(r.path.split('/')[2]),rangeLabel:tr('效果序號'),label:'#'+r.path.split('/')[2]+' / '+gameName('conditions',r.raw),hint:conditionDetailText(r.raw,{Value:rowAt(r.path.replace('/Id','/Value'))?.raw,Duration:rowAt(r.path.replace('/Id','/Duration'))?.raw,Timer:rowAt(r.path.replace('/Id','/Timer'))?.raw}),type:'boolean',value:false}))
   ],v=>{const values={};for(const key of ['Value','Duration','Timer'])if(v['set'+key])values[key]=v[key];if(!Object.keys(values).length)throw Error(tr('請至少選擇一個要修改的欄位'));return commitMany(conditionRows.filter(r=>v['select'+r.path.split('/')[2]]).map(r=>({action:'condition',mode:'edit',index:Number(r.path.split('/')[2]),...values})));})));
   for(const r of conditionRows){const index=Number(r.path.split('/')[2]),get=k=>rowAt('/conditionsList/'+index+'/'+k)?.raw??'0';const row=element('div',undefined,'feature-row');row.append(element('div','#'+index+' / ID '+r.raw+' / '+gameName('conditions',r.raw)),element('code',conditionFieldName('Value')+' '+get('Value')+' / '+conditionFieldName('Duration')+' '+get('Duration')));row.append(conditionDetails(r.raw,{Value:get('Value'),Duration:get('Duration'),Timer:get('Timer')}));row.append(actionButton(tr('編輯效果'),async()=>operation(tr('狀態效果 #')+index,tr('單位與計時語意依遊戲, 保留原始數字與 Infinity.'), ['Value','Duration','Timer'].map(key=>({key,label:conditionFieldName(key),type:'text',value:get(key)})),v=>commitOperation({action:'condition',mode:'edit',index,...v}))));row.append(actionButton(tr('刪除效果'),async()=>commitOperation({action:'condition',mode:'remove',index})));conditions.append(row);}
   const pets=card(tr('寵物屬性'),tr('調整現有寵物的天賦與皮膚. 可編輯項目依存檔資料而定.'));
@@ -148,10 +173,25 @@ function renderPetTalents(section,pet){
       {key:'id',label:tr('增益種類'),type:'select',options:options.map(o=>({value:o.id,label:petName(o)})),value:options[0]?.id??''},
       {key:'setActive',label:tr('修改啟用狀態'),type:'boolean',value:false},
       {key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},
-      ...group.entries.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))
-    ],v=>commitMany(petTalentBulkOperations(pet.slot,group,v))));
+      ...group.entries.map(e=>({key:'select'+e.index,rangeValue:e.index+1,rangeLabel:tr('詞條格號'),label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))
+    ],v=>commitMany(petTalentBulkOperations(pet.slot,group,v)),tr('更新草稿'),'pet-edit|'+pet.slot+'|'+group.key));
     bulkEdit.disabled=!options.length||!group.entries.length;section.append(bulkEdit);
-    section.append(actionButton(tr('批量切換詞條'),async()=>operation(tr('批量切換詞條'),tr('只更改勾選詞條的啟用狀態, 種類維持原樣.'),[{key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},...group.entries.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))],v=>commitMany(group.entries.filter(e=>v['select'+e.index]).map(e=>({action:'pet-talent',slot:pet.slot,key:group.key,mode:'edit',index:e.index,id:e.id,points:v.active?1:0}))))));
+    section.append(actionButton(tr('批量切換詞條'),async()=>operation(tr('批量切換詞條'),tr('只更改勾選詞條的啟用狀態, 種類維持原樣.'),[{key:'active',label:tr('啟用所選詞條'),type:'boolean',value:true},...group.entries.map(e=>({key:'select'+e.index,rangeValue:e.index+1,rangeLabel:tr('詞條格號'),label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:true}))],v=>commitMany(group.entries.filter(e=>v['select'+e.index]).map(e=>({action:'pet-talent',slot:pet.slot,key:group.key,mode:'edit',index:e.index,id:e.id,points:v.active?1:0}))),tr('更新草稿'),'pet-active|'+pet.slot+'|'+group.key)));
+    const removable=group.entries.filter(e=>e.index>=9);
+    const removeMany=actionButton(tr('批量刪除詞條'),async()=>operation(tr('批量刪除詞條'),tr('僅可刪除第 10 格起的額外詞條. 可勾選詞條, 或改用連續格號範圍. 原有前 9 格及其他寵物不受影響.'),[
+      {key:'useRange',label:tr('依格號範圍刪除'),type:'boolean',value:false},
+      {key:'from',label:tr('起始格號'),type:'number',min:10,max:total,value:'10'},
+      {key:'to',label:tr('結束格號'),type:'number',min:10,max:total,value:String(total)},
+      ...removable.map(e=>({key:'select'+e.index,label:'#'+(e.index+1)+' / '+petName(options.find(o=>o.id===e.id)||{sourceName:'Unknown',name:tr('未識別詞條')}),type:'boolean',value:false}))
+    ],async v=>{
+      const indices=petTalentRemovalIndices(group,v);
+      if(!await confirmAction(tr('刪除所選額外詞條?'),tr('將刪除 ')+indices.length+tr(' 筆額外詞條. 前 9 格維持原樣, 可在修改清單還原草稿.'),tr('刪除詞條')))throw Error(tr('已取消刪除'));
+      await commitOperation({action:'pet-talent',slot:pet.slot,key:group.key,mode:'remove-many',indices});
+    },tr('刪除詞條'),'pet-delete|'+pet.slot+'|'+group.key+'|'+state.doc.revision));
+    removeMany.disabled=!removable.length;section.append(removeMany);
+    const clear=actionButton(tr('清空額外詞條'),async()=>{
+      if(await confirmAction(tr('清空所有額外詞條?'),tr('將刪除 ')+removable.length+tr(' 筆額外詞條. 前 9 格維持原樣, 可在修改清單還原草稿.'),tr('清空額外詞條')))await commitOperation({action:'pet-talent',slot:pet.slot,key:group.key,mode:'clear'});
+    });clear.disabled=!removable.length;section.append(clear);
     const add=actionButton(tr('新增額外詞條'),async()=>showEdit(null));add.disabled=total>=limit||!options.length;section.append(add,element('small',tr('本工具每隻寵物最多編輯 ')+limit+tr(' 筆詞條.')));
   }
 }
@@ -167,6 +207,16 @@ function renderWorldAdvanced(){
   section.append(element('p',tr('生成參數檔案可在左側世界清單中選擇 worldgenparams/*.json. 創造世界沒有此檔案時不會自行生成.')));
 }
 
+function petTalentRemovalIndices(group,values){
+  let indices;
+  if(values.useRange){
+    const from=Number(values.from),to=Number(values.to);
+    if(!Number.isInteger(from)||!Number.isInteger(to)||from<10||to<from||to>group.entries.length)throw Error(tr('格號範圍需從第 10 格起, 且不可超出目前詞條數量'));
+    indices=group.entries.filter(e=>e.index>=from-1&&e.index<=to-1).map(e=>e.index);
+  }else indices=group.entries.filter(e=>e.index>=9&&values['select'+e.index]).map(e=>e.index);
+  if(!indices.length)throw Error(tr('請至少選擇一筆額外詞條'));
+  return indices;
+}
 function boundedCount(raw,max){const n=Number(raw);if(!Number.isInteger(n)||n<1||n>max)throw Error(tr('數量超出可用範圍'));return n;}
 async function commitMany(operations){if(!operations.length)throw Error(tr('請至少勾選一個項目'));const petOnly=operations.every(op=>op.action==='pet-talent'),limit=petOnly?1024:128;if(operations.length>limit)throw Error(tr(petOnly?'每次寵物批量操作最多 1024 筆':'每次批量操作最多 128 筆'));return commitOperation({action:'multi',operations});}
 

@@ -23,3 +23,7 @@ Select Bulk edit talent types for an existing pet talent group. Select entries a
 ## 1024-entry editor limit
 
 The backend exposes a 1024-entry limit to the interface. Addition and type/activation bulk editing support all 1024 entries in one pet-only transaction; unrelated or mixed batches retain the 128-operation limit. The original first 9 entries remain protected from removal. This change increases the editor limit and is not a claim that all 1024 entries work or stack in the game.
+
+## Removing extra talents
+
+Bulk delete supports selected entries or an inclusive displayed slot range (1-based, starting at slot 10). The backend validates all original zero-based indices, rejects duplicates, protects slots 1-9 and deletes from highest to lowest in one transaction. Clear extra talents removes all entries after slot 9 without modifying the types/activation of the first 9. Both actions target only the selected pet and talent group, preserve unknown payloads and require Advanced editing. A confirmation displays the removal count. Deletion drafts are scoped by pet, group and revision so a shifted list cannot reuse stale selections. Revert the inventory group in Changes to undo an unsaved cleanup draft.

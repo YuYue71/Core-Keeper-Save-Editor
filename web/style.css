@@ -6,3 +6,42 @@
 .condition-description{display:block;white-space:pre-line;font-size:12px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}.condition-details{flex-basis:100%;padding:8px 0}.condition-details summary,.condition-catalog>summary{cursor:pointer;color:var(--gold)}.condition-catalog{margin:14px 0}.condition-catalog>input{width:100%;margin:12px 0}.condition-catalog .condition-details{border-bottom:1px solid var(--border)}
 
 #operationFields .operation-wide{grid-column:1/-1}#operationFields .operation-wide select,#operationFields .operation-wide input{width:100%}
+
+.batch-range{grid-column:1/-1;min-width:0;border:1px solid var(--border);border-radius:6px;padding:12px}.batch-range legend{color:var(--gold);font-size:13px}.batch-range-controls{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.batch-range-controls label{flex:1;min-width:120px}.batch-range-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.batch-range-actions button{font-size:12px;padding:6px 9px}.batch-range>small{display:block}
+
+/* Keep controls and selection lists in separate responsive regions. */
+#operationDialog{width:min(820px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:24px;overflow:hidden;box-sizing:border-box}
+#operationForm{display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 82px);overflow:hidden}
+#operationForm .dialog-top{flex:none;align-items:flex-start;margin:0 0 12px}
+#operationTitle{font-size:20px;line-height:1.4;min-width:0;margin:2px 0;overflow-wrap:anywhere}
+#operationClose{flex:none;min-width:36px;min-height:36px;padding:4px}
+#operationNote{flex:none;color:var(--muted);line-height:1.65;margin:0 0 14px}
+#operationFields{display:flex;flex-direction:column;gap:18px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:4px 4px 10px}
+.operation-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px 20px;min-width:0}
+.operation-settings>.operation-wide{grid-column:1/-1}
+#operationFields label.operation-field{display:flex;flex-direction:column;gap:0;line-height:1.5;min-width:0}
+#operationFields input:not([type=checkbox]),#operationFields select,#operationFields textarea{box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:8px 0 0}
+#operationFields input[type=checkbox]{box-sizing:border-box;width:17px;height:17px;min-width:17px;margin:0;accent-color:var(--gold);align-self:start;margin-top:2px}
+#operationFields label.operation-check{display:grid;grid-template-columns:17px minmax(0,1fr);gap:8px 10px;align-items:start;min-width:0;min-height:40px;padding:10px 12px;border:1px solid var(--border);border-radius:5px;line-height:1.5;box-sizing:border-box;cursor:pointer;background:var(--bg)}
+#operationFields label.operation-check>span{min-width:0;overflow-wrap:anywhere}
+#operationFields label.operation-check>small{grid-column:1/-1;line-height:1.6}
+.operation-check:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.operation-selection-group{min-width:0;margin:0;padding:12px;border:1px solid var(--border);border-radius:6px}
+.operation-selection-group>legend{font-size:13px;color:var(--gold);padding:0 5px}
+.operation-selection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:9px 12px;max-height:36vh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:3px;min-width:0}
+#operationFields .operation-selection label.operation-check{height:100%;min-height:42px}
+#operationFields .condition-description{margin-top:8px;line-height:1.65}
+#operationFields .batch-range{flex:none;margin:0;padding:12px 14px}
+.batch-range-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.batch-range-controls label{min-width:0}
+.batch-range-actions{gap:8px;align-items:stretch;margin:12px 0 9px}
+.batch-range-actions button{min-height:36px;white-space:normal;line-height:1.4;flex:0 1 auto}
+#operationError{flex:none;margin:8px 0 0;line-height:1.5}
+#operationError:empty{display:none}
+#operationForm>.dialog-actions{flex:none;flex-wrap:wrap;border-top:1px solid var(--border);padding:14px 0 0;margin:10px 0 0;gap:10px}
+#operationForm>.dialog-actions button{min-height:42px;min-width:100px}
+@media(max-width:600px){#operationDialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}#operationForm{max-height:calc(100dvh - 50px)}.operation-settings,.operation-selection{grid-template-columns:minmax(0,1fr)}.operation-selection{max-height:30vh}.batch-range-actions button{flex:1 1 110px}#operationTitle{font-size:18px}.operation-settings{gap:12px}#operationFields{gap:14px}#operationForm>.dialog-actions button{flex:1 1 100px}}
+
+#operationDialog{max-width:calc(100% - 16px)}
+.operation-settings{align-items:end}
+.feature-card>button{margin:4px 8px 4px 0}

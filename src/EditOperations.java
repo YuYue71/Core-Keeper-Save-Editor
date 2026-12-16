@@ -50,7 +50,14 @@ final class EditOperations {
                 ReferenceLibrary.Sample sample=library.samples.values().stream().filter(s->s.kind().equals("skill")&&s.version()==version&&integer(obj(Json.value(Json.parse(s.raw()))).get("skillID"))==id).findFirst().orElseThrow(()->new IllegalArgumentException("此版本沒有該技能的來源樣本"));
                 List<Object> skills=list(root,"skills");Map<String,Object> entry=skills.stream().map(EditOperations::obj).filter(x->integer(x.get("skillID"))==id).findFirst().orElse(null);if(entry==null){entry=obj(Json.value(Json.parse(sample.raw())));skills.add(entry);}entry.put("value",BigDecimal.valueOf(xp));
             }
-            case "skill-all" -> {require(character,"請選擇角色");int xp=num(request,"value");require(xp>=0,"經驗不可為負數");for(Object x:list(root,"skills"))obj(x).put("value",BigDecimal.valueOf(xp));}
+            case "skill-all" -> {
+                require(character,"請選擇角色");int xp=num(request,"value");require(xp>=0,"經驗不可為負數");List<Object> skills=list(root,"skills");Set<Integer> selected=null;
+                if(request.containsKey("ids")){
+                    require(request.get("ids") instanceof List,"技能選取需提供 ID 陣列");List<Object> ids=arr(request.get("ids"));require(!ids.isEmpty()&&ids.size()<=128,"批量操作只接受 1 至 128 筆");selected=new HashSet<>();Set<Integer> existing=new HashSet<>();for(Object skill:skills)existing.add(integer(obj(skill).get("skillID")));
+                    for(Object id:ids){int value=integer(id);require(existing.contains(value),"只能選取目前角色既有的技能 ID");require(selected.add(value),"技能選取不可包含重複 ID");}
+                }
+                for(Object skill:skills)if(selected==null||selected.contains(integer(obj(skill).get("skillID"))))obj(skill).put("value",BigDecimal.valueOf(xp));
+            }
             case "talent" -> {
                 require(character,"請選擇角色");int id=num(request,"id");List<Object> points=arr(Json.value(Json.parse(str(request,"raw"))));
                 int max=GameRules.nodeCount(id);
@@ -78,7 +85,13 @@ final class EditOperations {
             }
             case "pet-talent" -> {
                 require(character,"請選擇角色");experimental(request);int slot=num(request,"slot");List<Object> aux=list(root,"inventoryAuxData"),inv=list(root,"inventory");require(slot>=0&&slot<aux.size()&&slot<inv.size(),"寵物格號錯誤");require(integer(obj(inv.get(slot)).get("objectID"))>0,"空格無寵物可修改");
-                String mode=str(request,"mode"),id=mode.equals("remove")?"":PetCodec.talentId(str(request,"id"));
+                String mode=str(request,"mode");
+                if(mode.equals("clear")||mode.equals("remove-many")){
+                    List<Integer> indices=new ArrayList<>();
+                    if(mode.equals("remove-many")){require(request.get("indices") instanceof List,"刪除清單需提供格號陣列");for(Object index:arr(request.get("indices")))indices.add(integer(index));}
+                    String updated=PetCodec.removeTalents(Json.saveStringify(aux.get(slot)),str(request,"key"),indices,mode.equals("clear"));aux.set(slot,Json.value(Json.parse(updated)));break;
+                }
+                String id=mode.equals("remove")?"":PetCodec.talentId(str(request,"id"));
                 if(!mode.equals("remove"))require(PetTalents.known(library,version,id),"請選擇已知的寵物增益種類");
                 String updated=PetCodec.patchTalent(Json.saveStringify(aux.get(slot)),str(request,"key"),mode,mode.equals("add")?0:num(request,"index"),id,mode.equals("remove")?0:num(request,"points"));aux.set(slot,Json.value(Json.parse(updated)));
             }

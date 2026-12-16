@@ -71,3 +71,24 @@ The pet-limit iterations are consolidated under v3.0.5. The previous 255-entry l
 - 45 native HTTP checks passed: add 1015 to an initial 9 entries (10.969 seconds), edit all 1024, reject entry 1025 and an overshooting 1016-add transaction atomically, protect original slots, remove/re-add the last entry, preserve metadata/locks/unknown fields, export/reopen and restore the original group. Other/mixed batches remain capped at 128. Only isolated synthetic saves were written.
 - 15 pet UI and 22 fixed-condition selector checks passed, for 82 checks total. Native startup/shutdown and non-ASCII paths with spaces passed.
 - Distribution is a clean same-version v3.0.5 rebuild. Existing private settings, backups and exports are retained separately from public archives.
+
+## v3.0.5 pet cleanup verification
+
+- The user reported the 1024-entry build works in-game. This cleanup change was verified with isolated synthetic saves, without writing real game saves.
+- 81 native cleanup checks passed: sparse and all-1015 removal, clearing 1024 to 9 (0.062 seconds), invalid/duplicate/protected/out-of-range indices, Advanced editing and stale-revision guards, atomic failure, first-9/other-group/other-pet preservation, exact surviving encoded payloads, unknown fields, auxiliary indices, locks, export/reopen, grouped undo and no-op clearing at 9 entries.
+- 30 cleanup UI checks passed: selected/range deletion, bounds, counts, cancellation, default unchecked entries, protected slots, unknown types, target pet, bilingual controls and pet/group/revision-scoped selection drafts.
+- Existing capacity checks passed again: 45 native HTTP checks (9 to 1024 addition took 10.109 seconds), 15 pet UI checks and 22 fixed-condition selector checks. Total: 193 checks. Native launch/shutdown succeeded in a non-ASCII path with spaces. Test tooling stays outside the delivered project.
+
+## Pending v3.0.6 shared range selection
+
+- 44 UI checks exercised the real operation-dialog functions in a simulated DOM: every bulk target, sparse ID gaps, zero-based condition indices, one-based 1024 pet slots, inclusive ranges, replace/add/remove/all/none, invalid ranges without selection changes, API payloads, counts, manual selection, draft revision/pet/group isolation and bilingual labels.
+- 71 native HTTP checks verified optional existing skill-ID subsets, duplicate/missing/invalid IDs, numeric validation, atomic failure, legacy all behavior, stale revisions, unknown metadata, export/reopen and undo.
+- 81 native pet-cleanup regression checks, 30 cleanup UI checks, 15 capacity UI checks and 22 fixed-condition UI checks passed. Total: 263 checks. Tests used isolated synthetic saves. No real game saves were written.
+- Native preview uses app version 3.0.5 for local review. v3.0.6 output and publication require the user's confirmation. No v3.0.6 directory, ZIP or tag is created by this preview step.
+
+## v3.0.6 release verification
+
+- Re-ran the release native build: 71 skill-subset HTTP checks, 81 pet-cleanup HTTP checks and 45 pet-capacity HTTP checks passed. Adding 1015 talents took 10.203 seconds; clearing 1015 extras took 0.062 seconds.
+- 44 actual-dialog-function range checks, 30 cleanup UI checks, 15 capacity UI checks and 22 fixed-condition UI checks passed against the final frontend. Total: 308 automated checks. Test fixtures remained isolated synthetic saves and source bytes were preserved.
+- Chrome visual/DOM verification covered skill XP, souls and pet type editing with 1024 target entries. Desktop 1920x957, short-window 1280x720 and narrow 390x844 viewports were checked in Chinese/English. Dialogs had no horizontal overflow, selection lists scrolled independently, checkboxes preceded their captions and action rows stayed visible. Final paired settings shared matching bottom edges (433px and 490px in the short-window check). The final narrow pet dialog was 359x828px and used a single target column. No browser console errors were recorded. Temporary viewport overrides were reset and the isolated test tab was closed.
+- Full shared-dialog layout separates range controls, settings and targets. Existing selection/API semantics were retained. Native version, packaged frontend, archive hashes, source privacy and release metadata are checked before publication.
