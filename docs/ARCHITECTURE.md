@@ -58,7 +58,7 @@ pet-talent modes remove-many and clear are single atomic operations. PetCodec va
 
 ## Pet talent and batch bounds
 
-PetCodec.MAX_TALENTS is 1024 and is exposed by SaveService.options as petTalentLimit for the UI. Only multi requests whose children are all pet-talent operations can contain up to 1024 operations. Other or mixed batches retain the 128-operation limit, and nested batches remain forbidden. Both paths validate the complete working draft before committing any changes.
+PetCodec.MAX_TALENTS is 4096 and is exposed by SaveService.options as petTalentLimit for the UI. Only multi requests whose children are all pet-talent operations can contain up to 4096 operations. Other or mixed batches retain the 128-operation limit, and nested batches remain forbidden. Both paths validate the complete working draft before committing any changes.
 
 ## Shared bulk range selection (v3.0.6)
 

@@ -21,7 +21,7 @@ function configureSelect(row){const values=row.type==='boolean'?{'true':tr('是 
 async function discardIfNeeded(){
   if(!state.doc?.changeCount)return true;
   if(!await confirmAction(tr('捨棄目前草稿?'),tr('目前修改尚未套用. 若需要保留, 請取消後先匯出副本.'),tr('捨棄草稿')))return false;
-  state.doc=await api('reset',{revision:state.doc.revision,path:''});return true;
+  state.doc=await api('reset',{revision:state.doc.revision,path:''});featureState.petCountDrafts.clear();return true;
 }
 function drawFiles(){
   const box=$('files');box.replaceChildren();const files=state.catalog.files.filter(f=>(state.kind==='world'?f.kind!=='character':f.kind==='character'));$('fileCount').textContent=files.length;
@@ -59,7 +59,7 @@ function draw(){
   for(const row of rows.slice(state.page*size,(state.page+1)*size)){
     const line=element('div',undefined,'field'+(row.changed?' changed':''));const label=element('div',title(row),'field-name');label.append(element('code',row.path,'field-path'));const value=element('div',undefined,'field-value');if(row.changed)value.append(element('span',valueText(row,row.original),'old'));value.append(element('span',valueText(row)));value.title=row.raw;
     const actions=element('div',undefined,'field-actions');if(row.editable){const edit=element('button',tr('編輯'));edit.setAttribute('aria-label',tr('編輯 ')+row.path);edit.onclick=()=>openEdit(row);actions.append(edit);}else actions.append(element('span',tr('唯讀'),'readonly'));
-    if(row.changed){const reset=element('button',tr('還原'));reset.onclick=()=>run(async()=>{state.doc=await api('reset',{revision:state.doc.revision,path:row.path});draw();notice(tr('已還原欄位草稿.'));});actions.append(reset);}line.append(label,value,actions);box.append(line);
+    if(row.changed){const reset=element('button',tr('還原'));reset.onclick=()=>run(async()=>{state.doc=await api('reset',{revision:state.doc.revision,path:row.path});featureState.petCountDrafts.clear();draw();notice(tr('已還原欄位草稿.'));});actions.append(reset);}line.append(label,value,actions);box.append(line);
   }
   if(!rows.length)box.append(element('div',state.tab==='changes'?tr('目前沒有修改.'):tr('沒有符合條件的欄位.'),'no-results'));
 }
@@ -75,7 +75,7 @@ $('search').oninput=()=>{state.page=0;draw();};$('editableOnly').onchange=()=>{s
 for(const [id,kind]of [['characters','character'],['worlds','world']])$(id).onclick=()=>{state.kind=kind;drawFiles();};
 $('refresh').onclick=()=>run(async()=>{if(!await discardIfNeeded())return;const old=state.doc?.id;state.catalog=await api('catalog');state.doc=null;if(old&&state.catalog.files.some(f=>f.id===old&&!f.error))state.doc=await api('open',{id:old});draw();notice(tr('已重新掃描並載入磁碟上的最新資料.'));});
 $('loadRoot').onclick=()=>run(async()=>{if(!await discardIfNeeded())return;state.catalog=await api('root',{root:$('root').value});state.doc=null;$('root').value=state.catalog.root;draw();notice(tr('已載入帳號資料夾.'));});
-$('resetAll').onclick=()=>run(async()=>{if(!await confirmAction(tr('還原全部草稿?'),tr('這會移除目前所有尚未套用的修改, 原始存檔不受影響.'),tr('還原草稿')))return;state.doc=await api('reset',{revision:state.doc.revision,path:''});state.drafts.clear();draw();notice(tr('已還原全部草稿.'));});
+$('resetAll').onclick=()=>run(async()=>{if(!await confirmAction(tr('還原全部草稿?'),tr('這會移除目前所有尚未套用的修改, 原始存檔不受影響.'),tr('還原草稿')))return;state.doc=await api('reset',{revision:state.doc.revision,path:''});featureState.petCountDrafts.clear();state.drafts.clear();draw();notice(tr('已還原全部草稿.'));});
 $('export').onclick=()=>run(async()=>{const r=await api('save',{revision:state.doc.revision,apply:false});notice(r.message+' / '+r.path);});
 $('apply').onclick=()=>run(async()=>{const mode=state.doc.rows.find(r=>r.path==='/mode'&&r.changed);let text=tr('將自動備份, 再寫入 ')+state.doc.id+tr('.\n請確認已關閉遊戲與伺服器, 並暫停 Steam 雲端同步.');if(state.doc.inventoryReload)text+=tr('\n下次進入世界將以這份角色存檔的完整背包為準. 請確認背包內容是要保留的版本.');if((state.doc.talentBalances||[]).some(b=>b.remaining<0))text+=tr('\n部分天賦已超額配點. 遊戲可能在開啟對應天賦頁後重設配點. 若要避免重設, 請先將剩餘點數調整至至少 0.');if(mode)text+=tr('\n世界模式: ')+valueText(mode,mode.original)+' -> '+valueText(mode)+tr('. 模式轉換需進遊戲驗證.');if(!await confirmAction(tr('備份並套用 ')+state.doc.changeCount+tr(' 個欄位?'),text,tr('備份並套用')))return;const r=await api('save',{revision:state.doc.revision,apply:true});state.doc=r.document;state.catalog=await api('catalog');draw();notice(r.message+' / '+r.path);});
 $('backups').onclick=()=>run(async()=>{

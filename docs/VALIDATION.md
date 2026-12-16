@@ -92,3 +92,30 @@ The pet-limit iterations are consolidated under v3.0.5. The previous 255-entry l
 - 44 actual-dialog-function range checks, 30 cleanup UI checks, 15 capacity UI checks and 22 fixed-condition UI checks passed against the final frontend. Total: 308 automated checks. Test fixtures remained isolated synthetic saves and source bytes were preserved.
 - Chrome visual/DOM verification covered skill XP, souls and pet type editing with 1024 target entries. Desktop 1920x957, short-window 1280x720 and narrow 390x844 viewports were checked in Chinese/English. Dialogs had no horizontal overflow, selection lists scrolled independently, checkboxes preceded their captions and action rows stayed visible. Final paired settings shared matching bottom edges (433px and 490px in the short-window check). The final narrow pet dialog was 359x828px and used a single target column. No browser console errors were recorded. Temporary viewport overrides were reset and the isolated test tab was closed.
 - Full shared-dialog layout separates range controls, settings and targets. Existing selection/API semantics were retained. Native version, packaged frontend, archive hashes, source privacy and release metadata are checked before publication.
+
+## Grouped pet count preview verification
+
+- 108 native grouped-count checks passed: no-op preservation, one-entry activation adjustment, inactive-first shrink, preserved original 9 strings and opaque integers, matching templates, full-capacity redistribution with a growth request preceding the shrink, invalid/malformed/duplicate/unknown/oversized request atomicity, fewer-than-9 guard, other pets/groups, export/reopen and grouped undo. Redistributing 1015 entries took 0.125 seconds.
+- 49 grouped UI checks passed: one row per catalog/observed type, 9 original rows, collapsed lazy details, 50-entry pagination, total/active/inactive values, row/all-group payloads, input validation, cancellation, search, pending-input preservation and baseline invalidation, bilingual labels.
+- Legacy regressions passed: 81 native cleanup +45 native capacity +15 capacity UI +30 cleanup UI +44 range UI +22 condition UI checks. Total: 394 automated checks. Adding 1015 entries in the optimized pet-only batch took 0.109 seconds, versus 10.203 seconds in the prior recorded release test; this is a same-machine synthetic-fixture observation, not a universal latency guarantee.
+- The work uses isolated synthetic saves and no real game saves are edited. The released v3.0.6 package remains unchanged; a local preview is delivered for user testing.
+
+- Chrome verified the grouped UI with 1024 synthetic talents: 9 original rows, 37 type rows and zero per-entry detail rows initially. Expanding creates only 50 detail rows. Changed extra counts to 600/300 through the confirmation, paged details, and toggled an individual entry. Final interaction checks preserved the search query and detail page 2/21 while active count changed from 508 to 507. A 390x844 viewport had no page horizontal overflow, including readable 1015/507 number inputs. No browser console errors were recorded. Viewport overrides were reset and test tabs closed. English labels were covered by UI checks; no in-game effect behavior was inferred from browser tests.
+
+## 4096 pet-preview verification
+
+- 45 native capacity checks passed: add 4087 to the original 9, edit all 4096, reject entry 4097, reject overshooting additions atomically, preserve metadata/locks/unknown fields, export/reopen and undo. Addition took 0.265 seconds.
+- 81 native cleanup checks passed: sparse removal, remove all 4087 extras, clear 4096 to the original 9, reject invalid/duplicate/protected indices, preserve other pets/groups, export/reopen and undo. Clear took 0.219 seconds.
+- 108 native grouped-count checks passed at 4096, including inactive-first removal, minimal activation changes, protected original strings, large opaque integers, matching templates and full-capacity redistribution. Redistributing 4087 extras took 0.390 seconds.
+- 15 capacity UI and 49 grouped UI checks passed, including bilingual upper-bound messages, the 4087 extra-count capacity, 4096-entry bulk requests and 50-entry lazy detail pages. Total: 298 targeted checks. All writes used isolated synthetic saves. Editor verification does not establish in-game compatibility at 4096.
+
+## Pet footer simplification
+
+- 9 focused footer UI checks passed: only Clear extra talents remains, grouped Update all count drafts is retained, original first-9 protection, confirmation/cancellation, correct pet/group target and bilingual labels.
+- 49 grouped-count UI checks and 34 non-pet range/batch UI checks passed, for 92 checks total. Non-pet portions of features.js were compared byte-for-byte at the text level before/after and remained identical; only the pet renderer and its now-unused helper functions changed. No backend or save serialization changes were made in this iteration.
+
+## v3.0.7 release verification
+
+- The user confirmed the grouped/4096 preview works and authorized release. Re-ran the packaged v3.0.7 build: 45 native capacity checks, 81 native cleanup checks and 108 native grouped-count checks passed. Adding 4087 entries took 0.235 seconds, clearing took 0.250 seconds and redistribution took 0.375 seconds on the synthetic fixtures.
+- Final frontend checks passed: 49 grouped UI, 9 pet-footer UI, 34 non-pet batch/range UI and 22 fixed-condition UI checks. Total: 348 checks in this release pass, without adding overlapping prior counts. No real game saves were edited.
+- Backend class files and functional frontend assets are compared with the user-tested preview; the visible/app version is updated to v3.0.7. Native legal files, clean source/native archives, source/Repo equality, exclusions and SHA-256 digests are verified before publishing. Private data is migrated only after producing clean archives.

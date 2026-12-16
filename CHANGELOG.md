@@ -1,6 +1,15 @@
 # Changelog
 
 
+## v3.0.7
+
+- Simplify the grouped-pet footer to Clear extra talents only. Retain grouped count updates and individual details; keep other sections' bulk controls unchanged.
+
+- Raise the pet limit and pet-only batch bound to 4096 (4087 extra entries with the original 9 slots); keep other/mixed batches at 128.
+
+- Group extra-pet talent counts with independent active counts, protected first-9 slots, lazy paginated details and retained per-type input drafts.
+- Apply grouped count changes atomically and optimize pure pet batches with one shared decoded editor per slot.
+
 ## v3.0.6
 
 - Add a shared range selector to skill XP, talent trees, souls, conditions, pet talent type/activation and record lists. Support replacing/adding/removing ranges, select all and deselect all.

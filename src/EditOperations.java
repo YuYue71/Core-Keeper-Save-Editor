@@ -19,7 +19,12 @@ final class EditOperations {
         Map<String,Object> root=obj(Json.value(Json.parse(text)));Map<String,Object> before=obj(copy(root));
         int version=root.containsKey("version")?integer(root.get("version")):0;String action=str(request,"action");
         if(action.equals("multi")){
-            Object operations=request.get("operations");require(operations instanceof List,"批量操作需提供清單");List<Object> items=arr(operations);boolean petOnly=items.stream().allMatch(item->item instanceof Map&&"pet-talent".equals(obj(item).get("action")));int limit=petOnly?PetCodec.MAX_TALENTS:128;require(!items.isEmpty()&&items.size()<=limit,petOnly?"寵物批量操作只接受 1 至 1024 筆":"批量操作只接受 1 至 128 筆");String working=text;
+            Object operations=request.get("operations");require(operations instanceof List,"批量操作需提供清單");List<Object> items=arr(operations);boolean petOnly=items.stream().allMatch(item->item instanceof Map&&"pet-talent".equals(obj(item).get("action")));int limit=petOnly?PetCodec.MAX_TALENTS:128;require(!items.isEmpty()&&items.size()<=limit,petOnly?"寵物批量操作只接受 1 至 4096 筆":"批量操作只接受 1 至 128 筆");String working=text;
+            if(petOnly){
+                require(character,"請選擇角色");Map<Integer,PetCodec.TalentEditor> editors=new LinkedHashMap<>();Set<String> known=petIds(library,version);
+                for(Object item:items){Map<String,Object> child=new LinkedHashMap<>(obj(item));if(!child.containsKey("experimental"))child.put("experimental",flag(request,"experimental"));petOperation(root,child,known,editors);}
+                finishPets(root,editors);Map<String,String> patches=new LinkedHashMap<>();for(String key:before.keySet())if(!same(before.get(key),root.get(key)))patches.put("/"+Json.escapePath(key),Json.saveStringify(root.get(key)));return patches;
+            }
             for(Object item:items){Map<String,Object> child=new LinkedHashMap<>(obj(item));require(!str(child,"action").equals("multi"),"批量操作不可巢狀");if(!child.containsKey("experimental"))child.put("experimental",flag(request,"experimental"));for(var patch:run(working,child,library,character).entrySet())working=Json.replace(working,patch.getKey(),patch.getValue());}
             Map<String,Object> after=obj(Json.value(Json.parse(working)));Map<String,String> patches=new LinkedHashMap<>();for(String key:before.keySet())if(!same(before.get(key),after.get(key)))patches.put("/"+Json.escapePath(key),Json.saveStringify(after.get(key)));return patches;
         }
@@ -84,16 +89,7 @@ final class EditOperations {
                 }}
             }
             case "pet-talent" -> {
-                require(character,"請選擇角色");experimental(request);int slot=num(request,"slot");List<Object> aux=list(root,"inventoryAuxData"),inv=list(root,"inventory");require(slot>=0&&slot<aux.size()&&slot<inv.size(),"寵物格號錯誤");require(integer(obj(inv.get(slot)).get("objectID"))>0,"空格無寵物可修改");
-                String mode=str(request,"mode");
-                if(mode.equals("clear")||mode.equals("remove-many")){
-                    List<Integer> indices=new ArrayList<>();
-                    if(mode.equals("remove-many")){require(request.get("indices") instanceof List,"刪除清單需提供格號陣列");for(Object index:arr(request.get("indices")))indices.add(integer(index));}
-                    String updated=PetCodec.removeTalents(Json.saveStringify(aux.get(slot)),str(request,"key"),indices,mode.equals("clear"));aux.set(slot,Json.value(Json.parse(updated)));break;
-                }
-                String id=mode.equals("remove")?"":PetCodec.talentId(str(request,"id"));
-                if(!mode.equals("remove"))require(PetTalents.known(library,version,id),"請選擇已知的寵物增益種類");
-                String updated=PetCodec.patchTalent(Json.saveStringify(aux.get(slot)),str(request,"key"),mode,mode.equals("add")?0:num(request,"index"),id,mode.equals("remove")?0:num(request,"points"));aux.set(slot,Json.value(Json.parse(updated)));
+                require(character,"請選擇角色");Map<Integer,PetCodec.TalentEditor> editors=new LinkedHashMap<>();petOperation(root,request,petIds(library,version),editors);finishPets(root,editors);
             }
             case "pet" -> {
                 require(character,"請選擇角色");experimental(request);int slot=num(request,"slot");List<Object> aux=list(root,"inventoryAuxData"),inv=list(root,"inventory");require(slot>=0&&slot<aux.size(),"寵物格號錯誤");
@@ -115,6 +111,15 @@ final class EditOperations {
         }
         Map<String,String> patches=new LinkedHashMap<>();for(String k:root.keySet())if(!same(root.get(k),before.get(k)))patches.put("/"+Json.escapePath(k),Json.saveStringify(root.get(k)));return patches;
     }
+    static Set<String> petIds(ReferenceLibrary library,int version){Set<String> ids=new HashSet<>();for(Object option:PetTalents.options(library,version))ids.add((String)obj(option).get("id"));return ids;}
+    static void petOperation(Map<String,Object> root,Map<String,Object> request,Set<String> known,Map<Integer,PetCodec.TalentEditor> editors){
+        experimental(request);int slot=num(request,"slot");List<Object> aux=list(root,"inventoryAuxData"),inv=list(root,"inventory");require(slot>=0&&slot<aux.size()&&slot<inv.size(),"寵物格號錯誤");require(integer(obj(inv.get(slot)).get("objectID"))>0,"空格無寵物可修改");
+        PetCodec.TalentEditor editor=editors.computeIfAbsent(slot,i->new PetCodec.TalentEditor(Json.saveStringify(aux.get(i))));String key=str(request,"key"),mode=str(request,"mode");
+        if(mode.equals("set-counts")){require(request.get("counts") instanceof List,"分組筆數需提供清單");editor.counts(key,arr(request.get("counts")),known);return;}
+        if(mode.equals("clear")||mode.equals("remove-many")){List<Integer> indices=new ArrayList<>();if(mode.equals("remove-many")){require(request.get("indices") instanceof List,"刪除清單需提供格號陣列");for(Object index:arr(request.get("indices")))indices.add(integer(index));}editor.remove(key,indices,mode.equals("clear"));return;}
+        String id=mode.equals("remove")?"":PetCodec.talentId(str(request,"id"));if(!mode.equals("remove"))require(known.contains(id),"請選擇已知的寵物增益種類");editor.patch(key,mode,mode.equals("add")?0:num(request,"index"),id,mode.equals("remove")?0:num(request,"points"));
+    }
+    static void finishPets(Map<String,Object> root,Map<Integer,PetCodec.TalentEditor> editors){List<Object> aux=list(root,"inventoryAuxData");for(var e:editors.entrySet())aux.set(e.getKey(),Json.value(Json.parse(e.getValue().finish())));}
     static void validate(Json.Node original,Json.Node next,Set<String> touched,String kind){
         Map<String,Json.Node> old=original.object(),now=next.object();require(old.keySet().equals(now.keySet()),"不可新增或刪除未定義的根欄位");
         boolean character=kind.equals("character");

@@ -1,29 +1,23 @@
-# Pet talents
+# Pet talents (v3.0.7)
 
-Pet talent entries store an exact petTalentID asset address and a Points activation value. The editor supports known effect types, 0/1 activation, extra entries and bulk operations. Original slots 1-9 cannot be removed; extra slots can. The editor's experimental limit is 1024 entries per pet, not a claimed game engine maximum.
+Pet entries store an exact petTalentID asset address and a Points activation value. The editor limit is 4096 entries including the original first 9 slots, allowing up to 4087 extras. This is not a claimed engine maximum. The 37 built-in IDs were inspected from Core Keeper 1.3.1 and apply to character format 18; other formats rely on same-version observed entries. Unknown IDs/names retain explicit fallbacks.
 
-The 37 built-in identifiers were inspected from Core Keeper 1.3.1. Character version 18 can use this catalog; other versions rely on same-version observed entries. Unknown names retain an explicit fallback instead of an invented meaning.
+## Grouped management
 
-## Reload behavior
+The first 9 slots stay individually editable and cannot be removed. Extras are grouped by exact asset ID, with total and active counts; inactive count is derived. Set a type to zero to remove its extras, increase its total to add entries, or use Update all count drafts to redistribute multiple types. The pet footer contains only Clear extra talents, with confirmation and first-9 protection. Other sections retain their bulk/range controls.
 
-StartGameRPCSystem can skip importing the character inventory when lastActiveSession matches the world's valid session marker. In that branch, world inventory can overwrite an otherwise correctly edited character file.
+Individual details are built only when expanded, at 50 entries per page. They retain original displayed slot numbers and per-entry editing/activation. Search queries and detail pages survive updates. Pending inputs for other types remain unless their baseline changes or the user explicitly reverts drafts.
 
-Inventory/pet content edits therefore clear a recognized uint4 session marker using the game's own default(Hash128) semantics. The next login imports the complete character inventory. Check that the loaded character file is the version to retain. This changes no character GUID or world terrain file. The marker reverts and backs up together with inventory data.
+## Atomic count changes
+
+set-counts accepts one or more {id,total,activeCount} records for one pet/group. Counts apply only to index 9 onward. Validate all IDs/counts and final capacity before mutation, shrink before growth, remove inactive entries first from the end, minimize activation flips and append from a matching existing type template when possible. Keep surviving order and untouched encoded strings/unknown fields. Original first-9 strings and other pets/groups remain untouched. Extra-count growth requires all original 9 slots to exist. Invalid or stale requests leave no partial draft changes.
+
+Pure pet batches share a decoded editor per slot, cache inner data and known IDs, and serialize at completion. Backend legacy operations remain compatible up to 4096 operations; other/mixed batches stay capped at 128. The grouped UI replaces the former pet bulk/add buttons.
+
+## Inventory reload and undo
+
+StartGameRPCSystem may skip importing character inventory when lastActiveSession matches the world's session marker. Inventory/pet edits therefore clear recognized uint4 markers using default(Hash128) semantics so the next login imports the complete character inventory. Check the loaded character is the version to retain. No character GUID or world terrain is changed. Reverting the inventory group restores the related marker too; backups preserve both.
 
 ## Gameplay limits
 
-The inspected effect calculation iterates the actual talent buffer length; the game talent UI reads the first 9 entries. Extra talents can therefore lack a visible slot. Some effects work only for specific pet types, have zero or overridden strengths, or obey stacking limits. Resetting talents in the game may clear activation.
-
-Strength and condition definitions belong to game assets, not per-entry save values. The editor does not invent arbitrary effects or expose a fake multiplier field. Serialization and inventory-import checks do not replace in-game effect verification.
-
-## Bulk editing
-
-Select Bulk edit talent types for an existing pet talent group. Select entries and a known bonus type. Activation is preserved for each entry unless Change activation state is selected. The existing controlled multi operation validates the whole batch before updating the draft; reverting the inventory group restores related session markers as well.
-
-## 1024-entry editor limit
-
-The backend exposes a 1024-entry limit to the interface. Addition and type/activation bulk editing support all 1024 entries in one pet-only transaction; unrelated or mixed batches retain the 128-operation limit. The original first 9 entries remain protected from removal. This change increases the editor limit and is not a claim that all 1024 entries work or stack in the game.
-
-## Removing extra talents
-
-Bulk delete supports selected entries or an inclusive displayed slot range (1-based, starting at slot 10). The backend validates all original zero-based indices, rejects duplicates, protects slots 1-9 and deletes from highest to lowest in one transaction. Clear extra talents removes all entries after slot 9 without modifying the types/activation of the first 9. Both actions target only the selected pet and talent group, preserve unknown payloads and require Advanced editing. A confirmation displays the removal count. Deletion drafts are scoped by pet, group and revision so a shifted list cannot reuse stale selections. Revert the inventory group in Changes to undo an unsaved cleanup draft.
+Inspected effect calculations iterate the talent buffer, while the game UI reads only the first 9 entries. Some effects work only for specific pets, have overridden strengths or obey stacking limits. In-game resets may clear activation. Strength/condition definitions belong to game assets, not per-entry save values. The editor does not invent effects or expose a fake multiplier. Serialization/import tests do not establish every gameplay effect; game rules determine activation and persistence.
