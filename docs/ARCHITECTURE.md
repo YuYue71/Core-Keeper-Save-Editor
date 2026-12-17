@@ -69,3 +69,14 @@ skill-all accepts an optional ids list. The server validates the entire nonempty
 ## Operation dialog layout
 
 The shared dialog separates range controls, settings and selectable targets. Boolean labels place the input before a wrapping caption. Target lists have their own bounded scroll region; the dialog body scrolls while its header and action row stay outside the scroll region. Two-column settings/targets collapse to one column on narrow viewports. Selection values and API payloads are unchanged by layout.
+
+
+## Service lifetime
+
+SingleInstance locks app/data/.instance.lock per installation and publishes the randomized URL in app/data/.instance.url. A second launch validates that URL with a token-authenticated instance request, opens it and exits. The OS lock is authoritative; stale URL files do not establish ownership. Different installations remain independent.
+
+BrowserLifetime tracks document IDs, monotonically increasing message sequences and heartbeats every 15 seconds. pagehide sends a JSON beacon with the session token, ID, sequence and close action. The endpoint requires the exact Origin and Host, a bounded JSON body and a valid token. Older messages cannot undo a newer close. beforeunload only handles the existing draft warning, so canceling that warning does not release the tab.
+
+The last close starts a 10-second grace period for refresh/navigation. Missing heartbeats expire after 5 minutes, followed by the grace period. Visible and hidden tabs use the same leases; returning to the foreground sends a heartbeat. A watchdog pause longer than 30 seconds gives live tabs a fresh reconnect window after system resume. Browser launches without any attached UI expire after 2 minutes; explicit --no-browser service mode does not expire until a UI first attaches or Exit is requested.
+
+Automatic shutdown does not start while a request is active. Explicit Exit drains the HTTP server and worker pool before System.exit, so AWT/runtime threads cannot keep the packaged process alive. The shutdown hook closes the timer, server and executor and releases the URL record and file lock. The empty lock file is retained to avoid lock-file replacement races. All singleton files remain private runtime data, excluded from source and release archives.

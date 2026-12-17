@@ -6,6 +6,17 @@ const modes = {'0':'一般 Standard','1':'困難 Hard','2':'創造 Creative','4'
 let token = location.hash.slice(1) || sessionStorage.getItem('ck-session');
 if(token){sessionStorage.setItem('ck-session',token);history.replaceState(null,'',location.pathname);}
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
+const editorLifetime=(()=>{
+  const clientId=crypto.randomUUID();let sequence=0,stopped=false,timer;
+  const payload=action=>({token:token||'',clientId,sequence:++sequence,action});
+  const pulse=()=>{if(stopped)return;fetch('/api/lifecycle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload('heartbeat')),keepalive:true}).catch(()=>{});};
+  const start=()=>{stopped=false;pulse();clearInterval(timer);timer=setInterval(pulse,15000);};
+  const stop=()=>{stopped=true;clearInterval(timer);};
+  window.addEventListener('pagehide',()=>{if(stopped)return;stop();const body=JSON.stringify(payload('close'));if(!navigator.sendBeacon('/api/lifecycle',new Blob([body],{type:'application/json'})))fetch('/api/lifecycle',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{});});
+  window.addEventListener('pageshow',event=>{if(event.persisted)start();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulse();});
+  start();return {stop};
+})();
 async function api(route,body){
   const response=await fetch('/api/'+route,{method:body===undefined?'GET':'POST',headers:{'X-Session-Token':token||'','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   const result=await response.json();if(!response.ok)throw Error(trMessage(result.error)||tr('操作失敗'));for(const key of ['message','error'])if(result[key])result[key]=trMessage(result[key]);return result;
@@ -82,7 +93,7 @@ $('backups').onclick=()=>run(async()=>{
   const r=await api('backups');const list=$('backupList');list.replaceChildren();for(const b of r.backups){const row=element('div',undefined,'backup-row'),text=element('div',b.id);text.append(element('small',new Date(b.time).toLocaleString(I18N.language==='en'?'en-US':'zh-TW')));const button=element('button',tr('還原'));button.onclick=()=>run(async()=>{if(state.doc?.changeCount){notice(tr('請先匯出並還原目前草稿, 再執行備份還原.'),true);return;}state.doc=await api('open',{id:b.id});state.kind=state.doc.kind;draw();$('backupDialog').close();if(!await confirmAction(tr('還原此備份?'),tr('目標: ')+b.id+tr('\n備份時間: ')+new Date(b.time).toLocaleString(I18N.language==='en'?'en-US':'zh-TW')+tr('\n現有版本會先備份, 再還原所選版本.'),tr('備份現況並還原')))return;const result=await api('restore',{key:b.key,expectedHash:state.doc.sourceHash});state.doc=result.document;state.catalog=await api('catalog');draw();notice(result.message);});row.append(text,button);list.append(row);}if(!r.backups.length)list.append(element('p',tr('目前沒有備份. 首次套用修改後會自動建立.')));$('backupDialog').showModal();
 });
 $('closeBackups').onclick=()=>$('backupDialog').close();
-$('quit').onclick=()=>run(async()=>{if(!await confirmAction(tr('結束編輯器?'),state.doc?.changeCount?tr('尚未套用的草稿將不會保存. 請先匯出需要保留的資料.'):tr('這會關閉本機編輯器服務.'),tr('結束')))return;await api('quit',{});state.doc=null;$('editor').hidden=true;$('empty').hidden=false;notice(tr('編輯器已關閉. 可以關閉此分頁, 下次請重新執行啟動器.'));document.querySelectorAll('button').forEach(b=>b.disabled=true);});
+$('quit').onclick=()=>run(async()=>{if(!await confirmAction(tr('結束編輯器?'),state.doc?.changeCount?tr('尚未套用的草稿將不會保存. 請先匯出需要保留的資料.'):tr('這會關閉本機編輯器服務.'),tr('結束')))return;await api('quit',{});editorLifetime.stop();state.doc=null;$('editor').hidden=true;$('empty').hidden=false;notice(tr('編輯器已關閉. 可以關閉此分頁, 下次請重新執行啟動器.'));document.querySelectorAll('button').forEach(b=>b.disabled=true);});
 window.addEventListener('beforeunload',e=>{if(state.doc?.changeCount){e.preventDefault();e.returnValue='';}});
 run(async()=>{const preferences=await api('preferences');I18N.language=preferences.language==='en'?'en':'zh-TW';applyStaticLanguage();state.catalog=await api('catalog');$('root').value=state.catalog.root;for(const path of state.catalog.candidates||[]){const option=element('option');option.value=path;$('accountPaths').append(option);}draw();notice(state.catalog.message||tr('請選擇角色或世界存檔.'));});
 

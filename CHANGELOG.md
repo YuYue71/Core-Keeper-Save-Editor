@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.0.8
+
+- Stop the local service after the last browser document closes, with a 10-second refresh grace period and a 5-minute missing-heartbeat fallback. Preserve the unsaved-draft close warning and allow multiple/background tabs.
+- Reuse the existing service when launching the same installation repeatedly, using an OS file lock and a session-authenticated instance check.
+- Drain in-flight requests before automatic shutdown and terminate the JVM after explicit Exit. Release the instance record and lock so the editor can restart cleanly.
+- Allow existing tabs to reconnect after system resume before expiring their heartbeat leases.
+
+
 
 ## v3.0.7
 

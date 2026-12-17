@@ -1,4 +1,4 @@
-![Version](https://img.shields.io/badge/version-3.0.7-blue)
+![Version](https://img.shields.io/badge/version-3.0.8-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Java](https://img.shields.io/badge/Java-17%2B-orange)
 ![UI](https://img.shields.io/static/v1?label=UI&message=HTML%20%2F%20CSS%20%2F%20JavaScript&color=blue)
@@ -20,7 +20,7 @@
 
 Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 HTML/CSS/JavaScript 開發, 提供繁體中文與英文介面, 用來編輯現有角色與世界資訊.
 
-目前版本為 v3.0.7. 已查核 Core Keeper 1.3.1 規則與角色 JSON v12/v18 格式, 世界資訊 v1 及生成參數 JSON. 這些查核不代表每個遊戲效果, 模組組合或雲端同步流程都已完成遊戲實測.
+目前版本為 v3.0.8. 已查核 Core Keeper 1.3.1 規則與角色 JSON v12/v18 格式, 世界資訊 v1 及生成參數 JSON. 這些查核不代表每個遊戲效果, 模組組合或雲端同步流程都已完成遊戲實測.
 
 資料解析與修改在本機完成, 不上傳存檔. 本專案為非官方工具, 不附遊戲執行檔, DLL, 資源包或玩家存檔. 名稱與 ID 對照只用於辨識編輯項目.
 
@@ -38,7 +38,7 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 
 適用 Windows 64 位元電腦. 可攜版已附執行環境, 不需另裝 Java 或遊戲模組.
 
-1. 在本儲存庫的 **Releases** 頁取得 `CoreKeeperEditor-v3.0.7-windows-x64.zip`.
+1. 在本儲存庫的 **Releases** 頁取得 `CoreKeeperEditor-v3.0.8-windows-x64.zip`.
 2. 一般使用者選 Windows x64 可攜版, 不需下載原始碼 ZIP.
 3. 先將 ZIP **全部解壓縮**, 再開啟 `CoreKeeperEditor` 資料夾.
 4. 執行 `CoreKeeperEditor.exe`. 編輯畫面會在預設瀏覽器開啟, 使用本機 `127.0.0.1` 網址.
@@ -55,17 +55,19 @@ Core Keeper Save Editor 是 Windows x64 本機存檔編輯器, 以 Java 17 與 H
 java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-執行 `.\package-windows.ps1` 以 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.7/`. 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
+執行 `.\package-windows.ps1` 以 jlink/jpackage 建立完整 Windows 可攜版, 不需 WiX. 輸出位於 `Releases/v3.0.8/`. 技術邊界見 [架構](docs/ARCHITECTURE.md) 與 [驗證紀錄](docs/VALIDATION.md).
 
 </details>
 
 ### 使用方式
 
+同一安裝目錄重複啟動會重用既有服務. 關閉最後一個編輯器分頁後約 10 秒自動退出, 重新整理或關閉其中一個分頁不會立即結束服務. 若瀏覽器異常結束且未送出關閉通知, 最後一次介面回應約 5 分鐘後會自動清理. 請先匯出或套用需要保留的草稿.
+
 1. 關閉遊戲與伺服器, 確認存檔同步完成後, 暫停此遊戲的 Steam Cloud.
 2. 開啟修改器, 選擇帳號資料夾及角色/世界. 工具會偵測 Steam 本機帳號資料夾, 多帳號時請核對來源. 手動輸入的帳號資料夾應包含 `saves` 與 `worldinfos`.
 3. 修改內容先保存在草稿. 透過 **修改清單** 檢查, 必要時還原單一資料群組或全部草稿.
 4. 可先按 **匯出副本**, 或按 **備份並套用** 寫回原檔. 來源已被其他程式改寫時, 工具會拒絕套用.
-5. 使用 **結束編輯器** 停止服務, 再關閉分頁. 單獨關閉分頁不會保存草稿或停止服務.
+5. 先保存需要保留的草稿. 使用 **結束編輯器** 立即結束服務, 或關閉所有編輯器分頁, 服務會在約 10 秒後自動退出. 關閉不會自動保存草稿.
 
 頂部 **Language** 可切換繁體中文/English. 可攜版的備份與偏好位於 `app/data/`, 匯出位於 `app/exports/`. 搬移或更新工具前, 請保留自己的這兩個資料夾. 分享程式時使用乾淨發行 ZIP, 不要包含自己的資料.
 
@@ -87,7 +89,7 @@ java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 
 Core Keeper Save Editor is a local Windows x64 save editor built with Java 17 and HTML/CSS/JavaScript. Its Traditional Chinese and English interfaces edit existing characters and world information.
 
-The current version is v3.0.7. Core Keeper 1.3.1 rules, character JSON v12/v18 formats, world information v1 and generation-settings JSON have been inspected. This does not mean every gameplay effect, mod combination or cloud-sync workflow has been tested in-game.
+The current version is v3.0.8. Core Keeper 1.3.1 rules, character JSON v12/v18 formats, world information v1 and generation-settings JSON have been inspected. This does not mean every gameplay effect, mod combination or cloud-sync workflow has been tested in-game.
 
 Parsing and editing take place on your computer. Saves are not uploaded. This unofficial tool includes no game executable, DLL, resource bundle or player save. Name/ID mappings identify editable entries.
 
@@ -105,7 +107,7 @@ Parsing and editing take place on your computer. Saves are not uploaded. This un
 
 Requires 64-bit Windows. The portable build includes its runtime. No separate Java installation or game mod is needed.
 
-1. Open this repository's **Releases** page and get `CoreKeeperEditor-v3.0.7-windows-x64.zip`.
+1. Open this repository's **Releases** page and get `CoreKeeperEditor-v3.0.8-windows-x64.zip`.
 2. Regular users should select the Windows x64 portable build rather than the source ZIP.
 3. **Extract the entire ZIP** and open the `CoreKeeperEditor` folder.
 4. Run `CoreKeeperEditor.exe`. Your default browser opens the editor at a local `127.0.0.1` address.
@@ -122,17 +124,19 @@ Requires Windows x64 and JDK 17 or newer. There are no third-party Java or front
 java --add-modules jdk.httpserver -jar CoreKeeperEditor.jar
 ```
 
-Run `.\package-windows.ps1` to create a complete Windows portable build with jlink/jpackage, without WiX. Output is written to `Releases/v3.0.7/`. See [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for technical boundaries.
+Run `.\package-windows.ps1` to create a complete Windows portable build with jlink/jpackage, without WiX. Output is written to `Releases/v3.0.8/`. See [Architecture](docs/ARCHITECTURE.md) and [Validation](docs/VALIDATION.md) for technical boundaries.
 
 </details>
 
 ### Usage
 
+Launching the same installation again reuses its running service. Closing the last editor tab stops it after about 10 seconds; refreshing or closing one of several tabs does not immediately stop the service. If the browser disappears without a close notification, cleanup occurs about 5 minutes after its last heartbeat. Export or apply drafts you want to keep before closing.
+
 1. Close the game/server, allow pending save synchronization to finish, then pause Steam Cloud for this game.
 2. Open the editor and choose an account folder and character/world. Steam account folders are detected locally. Check the source when several accounts exist. A manually entered account folder must contain `saves` and `worldinfos`.
 3. Changes remain in the draft. Review **Changes** and revert related groups or the entire draft if needed.
 4. **Export copy** to keep the source untouched, or **Back up & apply** to write the original. If another program changed the source, applying is refused.
-5. Use **Exit editor** to stop the service, then close the tab. Closing the tab alone neither saves the draft nor stops the service.
+5. Save drafts you want to keep first. Use **Exit editor** to stop the service immediately, or close all editor tabs to exit automatically after about 10 seconds. Closing does not save drafts automatically.
 
 Use **Language** to switch Traditional Chinese/English. Portable backups/preferences are under `app/data/`; exports are under `app/exports/`. Keep your two folders when moving or updating the tool. Share the clean release ZIP, not your personal data.
 
